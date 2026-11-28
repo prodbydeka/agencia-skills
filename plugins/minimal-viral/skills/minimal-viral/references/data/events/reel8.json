@@ -1,0 +1,319 @@
+{
+ "fps": 25.0,
+ "frames": 1671,
+ "duration": 66.84,
+ "motion_baseline": 1.93,
+ "threshold": 4.83,
+ "cuts": [
+  {
+   "frame": 4,
+   "t": 0.16
+  },
+  {
+   "frame": 7,
+   "t": 0.28
+  },
+  {
+   "frame": 167,
+   "t": 6.68
+  },
+  {
+   "frame": 211,
+   "t": 8.44
+  },
+  {
+   "frame": 235,
+   "t": 9.4
+  },
+  {
+   "frame": 239,
+   "t": 9.56
+  },
+  {
+   "frame": 286,
+   "t": 11.44
+  },
+  {
+   "frame": 337,
+   "t": 13.48
+  },
+  {
+   "frame": 389,
+   "t": 15.56
+  },
+  {
+   "frame": 480,
+   "t": 19.2
+  },
+  {
+   "frame": 484,
+   "t": 19.36
+  },
+  {
+   "frame": 519,
+   "t": 20.76
+  },
+  {
+   "frame": 553,
+   "t": 22.12
+  },
+  {
+   "frame": 597,
+   "t": 23.88
+  },
+  {
+   "frame": 769,
+   "t": 30.76
+  },
+  {
+   "frame": 836,
+   "t": 33.44
+  },
+  {
+   "frame": 911,
+   "t": 36.44
+  },
+  {
+   "frame": 915,
+   "t": 36.6
+  },
+  {
+   "frame": 1003,
+   "t": 40.12
+  },
+  {
+   "frame": 1096,
+   "t": 43.84
+  },
+  {
+   "frame": 1185,
+   "t": 47.4
+  },
+  {
+   "frame": 1204,
+   "t": 48.16
+  },
+  {
+   "frame": 1253,
+   "t": 50.12
+  },
+  {
+   "frame": 1287,
+   "t": 51.48
+  },
+  {
+   "frame": 1389,
+   "t": 55.56
+  },
+  {
+   "frame": 1404,
+   "t": 56.16
+  },
+  {
+   "frame": 1408,
+   "t": 56.32
+  },
+  {
+   "frame": 1564,
+   "t": 62.56
+  },
+  {
+   "frame": 1611,
+   "t": 64.44
+  }
+ ],
+ "events": [
+  {
+   "start": 0.04,
+   "end": 0.12,
+   "frames": 3,
+   "dur": 0.12,
+   "peak": 33.9,
+   "band": "top"
+  },
+  {
+   "start": 6.76,
+   "end": 7.0,
+   "frames": 7,
+   "dur": 0.28,
+   "peak": 5.9,
+   "band": "mid"
+  },
+  {
+   "start": 7.52,
+   "end": 7.64,
+   "frames": 4,
+   "dur": 0.16,
+   "peak": 5.9,
+   "band": "mid"
+  },
+  {
+   "start": 7.88,
+   "end": 8.32,
+   "frames": 12,
+   "dur": 0.48,
+   "peak": 5.6,
+   "band": "mid"
+  },
+  {
+   "start": 9.64,
+   "end": 10.24,
+   "frames": 16,
+   "dur": 0.64,
+   "peak": 12.4,
+   "band": "mid"
+  },
+  {
+   "start": 11.48,
+   "end": 13.44,
+   "frames": 50,
+   "dur": 2.0,
+   "peak": 7.9,
+   "band": "bot"
+  },
+  {
+   "start": 17.04,
+   "end": 17.96,
+   "frames": 24,
+   "dur": 0.96,
+   "peak": 6.6,
+   "band": "mid"
+  },
+  {
+   "start": 18.16,
+   "end": 18.48,
+   "frames": 9,
+   "dur": 0.36,
+   "peak": 8.0,
+   "band": "mid"
+  },
+  {
+   "start": 22.28,
+   "end": 22.6,
+   "frames": 9,
+   "dur": 0.36,
+   "peak": 5.4,
+   "band": "top"
+  },
+  {
+   "start": 22.84,
+   "end": 23.44,
+   "frames": 16,
+   "dur": 0.64,
+   "peak": 8.4,
+   "band": "top"
+  },
+  {
+   "start": 24.92,
+   "end": 25.12,
+   "frames": 6,
+   "dur": 0.24,
+   "peak": 5.0,
+   "band": "top"
+  },
+  {
+   "start": 26.64,
+   "end": 27.04,
+   "frames": 11,
+   "dur": 0.44,
+   "peak": 11.7,
+   "band": "mid"
+  },
+  {
+   "start": 27.32,
+   "end": 27.4,
+   "frames": 3,
+   "dur": 0.12,
+   "peak": 5.8,
+   "band": "mid"
+  },
+  {
+   "start": 28.52,
+   "end": 28.72,
+   "frames": 6,
+   "dur": 0.24,
+   "peak": 5.2,
+   "band": "top"
+  },
+  {
+   "start": 29.68,
+   "end": 29.76,
+   "frames": 3,
+   "dur": 0.12,
+   "peak": 5.8,
+   "band": "top"
+  },
+  {
+   "start": 36.68,
+   "end": 37.0,
+   "frames": 9,
+   "dur": 0.36,
+   "peak": 21.7,
+   "band": "top"
+  },
+  {
+   "start": 40.16,
+   "end": 40.24,
+   "frames": 3,
+   "dur": 0.12,
+   "peak": 42.1,
+   "band": "top"
+  },
+  {
+   "start": 48.48,
+   "end": 49.64,
+   "frames": 30,
+   "dur": 1.2,
+   "peak": 7.8,
+   "band": "bot"
+  },
+  {
+   "start": 50.16,
+   "end": 50.4,
+   "frames": 7,
+   "dur": 0.28,
+   "peak": 35.4,
+   "band": "top"
+  },
+  {
+   "start": 50.8,
+   "end": 50.96,
+   "frames": 5,
+   "dur": 0.2,
+   "peak": 5.7,
+   "band": "mid"
+  },
+  {
+   "start": 55.68,
+   "end": 56.12,
+   "frames": 12,
+   "dur": 0.48,
+   "peak": 7.2,
+   "band": "mid"
+  },
+  {
+   "start": 56.4,
+   "end": 56.56,
+   "frames": 5,
+   "dur": 0.2,
+   "peak": 13.4,
+   "band": "top"
+  },
+  {
+   "start": 62.8,
+   "end": 63.16,
+   "frames": 10,
+   "dur": 0.4,
+   "peak": 6.8,
+   "band": "mid"
+  },
+  {
+   "start": 63.72,
+   "end": 64.16,
+   "frames": 12,
+   "dur": 0.48,
+   "peak": 7.5,
+   "band": "mid"
+  }
+ ]
+}
