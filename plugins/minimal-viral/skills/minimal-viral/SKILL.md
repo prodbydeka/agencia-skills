@@ -103,3 +103,19 @@ sizes   hero 90–170 · setup 30–44 · single-line 44–50 · labels 14–30 
 3. Assign a scene type (section 4) to each phrase using section 5. Plan the background rotation and the emphasis boxes (one every 8–15 s).
 4. Hand the user a planning doc (script on one side, a recommended design per scene citing the reference reel and timestamp) before building, unless they say to go straight to the build.
 5. Build in Remotion (`src/reels/<slug>/`), 1080×1920 @ 30 fps, using the timings in section 6. Verify by rendering frame strips at the key moments (this skill's `scripts/frame_strip.py`, needs `pip install opencv-python numpy`) and compare them with the reference strips.
+6. When the reel is done, run section 9.
+
+## 9. Improving this skill (shared with the whole agency)
+This skill is shared through the private GitHub repo `prodbydeka/agencia-skills` (plugin `minimal-viral`). Every user gets updates from there, so lessons that stay in one person's memory never reach the team.
+
+**When to offer it:** at the end of a reel, or when the user explicitly asks, if during the session the user corrected or added something about *the style itself* that should apply to every future reel (a timing, a size, a colour, a placement rule, a new scene type, a mistake to avoid). Do not offer it for brand-specific choices, one-off client requests or personal taste that contradicts `references/figma-board.md`. Ask once, briefly: "¿Quieres que lo proponga como mejora de la skill para toda la agencia?" Only continue on a clear yes.
+
+**How to propose (never edit `main` directly):**
+1. Check `gh auth status` (the user must be logged in and have access to the repo; if `gh` is missing, tell the user to run `brew install gh` and `gh auth login --web`).
+2. Clone into a temporary folder: `gh repo clone prodbydeka/agencia-skills <tmp>/agencia-skills`. Never edit the installed plugin copy under `~/.claude/plugins/`, it gets overwritten on update.
+3. Create a branch `propuesta/<short-kebab-topic>`.
+4. Edit only files under `plugins/minimal-viral/skills/minimal-viral/`. Make the smallest change that captures the lesson, in the same tone and format as the surrounding text, in the right section. Do not bump the version in `plugin.json` (the owner does that when merging).
+5. Commit with a short message, push the branch, and open a pull request with `gh pr create --base main`. The PR description, in Spanish, says: what changed, why (what went wrong or better in which reel, with timestamps if possible), and who proposed it.
+6. Give the user the PR link and tell them the owner (prodbydeka) reviews and approves it; the change reaches everyone after it is merged.
+
+**If the user is the owner (`gh api user --jq .login` is `prodbydeka`):** still use a pull request unless they say to push straight to `main`; when merging, bump `version` in `plugins/minimal-viral/.claude-plugin/plugin.json`.
