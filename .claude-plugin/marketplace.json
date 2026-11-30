@@ -18,6 +18,11 @@
       "name": "skill-creator",
       "source": "./plugins/skill-creator",
       "description": "SKILL CREATOR: app local para entrenar estilos de edición desde un creador de referencia y crear guiones (SCRIPT CREATOR)."
+    },
+    {
+      "name": "animated-viral",
+      "source": "./plugins/animated-viral",
+      "description": "Estilo de edición Animated Viral (estilo @uncristianoinquieto): reels de historias ilustradas con voz en off latinoamericana (Remotion)."
     }
   ]
 }
