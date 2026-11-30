@@ -1,11 +1,18 @@
 {
   "name": "agencia-skills",
-  "owner": { "name": "DEKA" },
+  "owner": {
+    "name": "DEKA"
+  },
   "plugins": [
     {
       "name": "minimal-viral",
       "source": "./plugins/minimal-viral",
       "description": "Estilo de edición Minimal Viral para reels verticales (Remotion)."
+    },
+    {
+      "name": "ig-viral",
+      "source": "./plugins/ig-viral",
+      "description": "Estilo de edición IG VIRAL (estilo @josephswork) para reels verticales (Remotion)."
     }
   ]
 }
