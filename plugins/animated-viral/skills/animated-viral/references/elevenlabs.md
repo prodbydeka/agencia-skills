@@ -4,7 +4,10 @@ Animated Viral no lleva persona a cámara: la voz en off es la mitad del video. 
 
 ## 1. Crear la cuenta (una vez)
 1. Entra a https://elevenlabs.io y crea una cuenta.
-2. Elige un plan pagado. El plan gratis tiene pocos créditos y no permite uso comercial (videos para clientes). El plan **Creator** (100.000 créditos/mes) o **Starter** (30.000–40.000/mes) alcanza para el ritmo de la agencia (ver §4).
+2. Elige el plan según para qué son los videos:
+   - **Gratis:** funciona igual con la API. Pide mencionar a ElevenLabs (p. ej. «Voz: elevenlabs.io» en la descripción del post) y no incluye licencia comercial. Sirve para contenido propio que no vende nada.
+   - **Starter o superior:** incluye licencia comercial. Úsalo cuando el video promociona una marca, un producto o un servicio, **aunque no te paguen por hacerlo**: lo que cuenta es para qué se usa el video.
+   - Los términos pueden cambiar: revisa la página de precios de ElevenLabs al crear la cuenta.
 
 ## 2. Crear la clave para Claude (una vez)
 1. En ElevenLabs: **Developers → API Keys → Create API Key**. Nombre: `Claude reels`.
