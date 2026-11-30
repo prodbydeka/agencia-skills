@@ -3,10 +3,11 @@
 // Font: Plus Jakarta Sans (Google Fonts, OFL) as the free stand-in for the geometric sans (Gilroy-like) of the references.
 import React from "react";
 import { AbsoluteFill, Easing, interpolate, random, useCurrentFrame, Img } from "remotion";
-import { loadFont } from "@remotion/google-fonts/PlusJakartaSans";
+import { loadFont } from "@remotion/google-fonts/Figtree";
 
-const jakarta = loadFont("normal", { weights: ["500", "600", "700", "800"], subsets: ["latin", "latin-ext"] });
-export const SANS = `${jakarta.fontFamily}, "Gilroy", "Montserrat", "Helvetica Neue", sans-serif`;
+// Figtree (Google Fonts, OFL): the geometric sans of the references.
+const figtree = loadFont("normal", { weights: ["500", "600", "700", "800"], subsets: ["latin", "latin-ext"] });
+export const SANS = `${figtree.fontFamily}, "Gilroy", "Montserrat", "Helvetica Neue", sans-serif`;
 export const SERIF_BOOK = `"Times New Roman", "Georgia", serif`; // only inside documents (Bible pages, edicts, newspapers)
 
 /* ---------- Tokens (measured on the reference frames) ---------- */

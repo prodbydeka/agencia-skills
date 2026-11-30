@@ -1,5 +1,5 @@
 {
   "name": "animated-viral",
   "version": "1.0.0",
-  "description": "Estilo de edición Animated Viral (aprendido de @uncristianoinquieto): reels de historias 100 % ilustradas con voz en off latinoamericana. Un mundo vectorial 2.5D por reel, captions karaoke arriba con caja de selección, badges y contadores dorados, sellos, documentos con marcador, rutas en mapa, ráfagas de luz y CTA de seguir. Del tema al guion, la voz y el render en Remotion."
+  "description": "Estilo Animated Viral (aprendido de @uncristianoinquieto): reels de historias animadas desde cero. Del tema al guion, la voz latinoamericana de ElevenLabs y el reel en Remotion, con un motor que dibuja cada escena (luz, fuego, humo, pelaje, materiales) y una cámara que viaja por planos continuos."
 }

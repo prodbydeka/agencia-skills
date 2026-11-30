@@ -21,6 +21,11 @@ import path from "node:path";
 
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
+// The key lives in the project's .env.local (ELEVENLABS_API_KEY=...), never in the chat. See references/elevenlabs.md.
+for (const f of [".env.local", ".env"]) {
+  if (process.env.ELEVENLABS_API_KEY || !existsSync(f)) continue;
+  for (const line of readFileSync(f, "utf8").split(/\r?\n/)) { const m = line.match(/^\s*([A-Z_]+)\s*=\s*"?([^"]*)"?\s*$/); if (m && !process.env[m[1]]) process.env[m[1]] = m[2]; }
+}
 const KEY = process.env.ELEVENLABS_API_KEY;
 
 async function list() {
@@ -55,9 +60,14 @@ async function eleven(text, out, gender) {
   const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice}/with-timestamps?output_format=mp3_44100_128`, {
     method: "POST",
     headers: { "xi-api-key": KEY, "Content-Type": "application/json" },
-    body: JSON.stringify({ text, model_id: "eleven_multilingual_v2", language_code: "es", voice_settings: { stability: 0.45, similarity_boost: 0.8, style: 0.25, use_speaker_boost: true } }),
+    body: JSON.stringify({ text, model_id: opt("--model", "eleven_multilingual_v2"), voice_settings: { stability: 0.45, similarity_boost: 0.8, style: 0.25, speed: Number(opt("--speed", "1")), use_speaker_boost: true } }),
   });
-  if (!r.ok) { console.error(`ElevenLabs error ${r.status}: ${await r.text()}`); process.exit(1); }
+  if (!r.ok) {
+    const body = await r.text();
+    if (r.status === 401) console.error("ElevenLabs 401: the key is wrong or lacks the Text to Speech permission. Fix it in ElevenLabs → Developers → API Keys (references/elevenlabs.md).");
+    if (/quota|credits/i.test(body)) console.error("ElevenLabs: not enough credits this month.");
+    console.error(`ElevenLabs error ${r.status}: ${body.slice(0, 300)}`); process.exit(1);
+  }
   const j = await r.json();
   const tmp = mkdtempSync(path.join(tmpdir(), "av-tts-"));
   const mp3 = path.join(tmp, "v.mp3");
@@ -65,7 +75,8 @@ async function eleven(text, out, gender) {
   execFileSync("ffmpeg", ["-v", "error", "-y", "-i", mp3, "-ar", "48000", "-ac", "1", out]);
   rmSync(tmp, { recursive: true, force: true });
   if (j.alignment) writeFileSync(out.replace(/\.wav$/, "") + ".words.json", JSON.stringify(toWords(j.alignment), null, 2));
-  console.log(`ElevenLabs voice ${voice} → ${out}`);
+  const cost = opt("--model", "eleven_multilingual_v2").includes("flash") || opt("--model", "").includes("turbo") ? Math.ceil(text.length / 2) : text.length;
+  console.log(`ElevenLabs voice ${voice} → ${out} · ~${cost} credits used (${text.length} characters)`);
 }
 
 function macSay(text, out, gender) {
