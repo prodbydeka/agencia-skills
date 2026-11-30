@@ -13,6 +13,11 @@
       "name": "ig-viral",
       "source": "./plugins/ig-viral",
       "description": "Estilo de edición IG VIRAL (estilo @josephswork) para reels verticales (Remotion)."
+    },
+    {
+      "name": "skill-creator",
+      "source": "./plugins/skill-creator",
+      "description": "SKILL CREATOR: app local para entrenar estilos de edición desde un creador de referencia y crear guiones (SCRIPT CREATOR)."
     }
   ]
 }

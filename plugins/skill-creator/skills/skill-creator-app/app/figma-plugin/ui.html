@@ -1,0 +1,101 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; font: 13px/1.45 Inter, system-ui, sans-serif; color: #222; background: #F5FBFA; }
+  header { background: linear-gradient(112deg, #D3F9E5, #B7D6FA 70%, #A6C5FA); padding: 16px; }
+  header b { font-size: 16px; letter-spacing: -.02em; display: block; }
+  header span { font: 10px ui-monospace, Menlo, monospace; letter-spacing: .14em; text-transform: uppercase; color: #244B78; }
+  main { padding: 14px 16px; display: grid; gap: 12px; }
+  label { font-weight: 700; display: block; margin-bottom: 5px; }
+  select, button { width: 100%; font: inherit; padding: 10px; border-radius: 10px; border: 1px solid #DCE7EA; background: #fff; }
+  button { background: #222; color: #fff; border: 0; font-weight: 700; cursor: pointer; }
+  button:disabled { opacity: .5; }
+  #status { font: 11.5px ui-monospace, Menlo, monospace; color: #3D5060; white-space: pre-wrap; min-height: 40px; }
+  .err { color: #D6455B; }
+</style>
+</head>
+<body>
+<header><span>by MarLeads</span><b>SKILL CREATOR → FigJam</b></header>
+<main>
+  <div id="tokenBox" hidden>
+    <label>Token de SKILL CREATOR</label>
+    <input id="token" placeholder="Pega el contenido de skill-creator/.data/token" style="width:100%;font:inherit;padding:10px;border-radius:10px;border:1px solid #DCE7EA;box-sizing:border-box">
+    <button id="saveToken" style="margin-top:8px">Guardar token</button>
+  </div>
+  <div>
+    <label>Skill / estilo</label>
+    <select id="proj"><option>Cargando…</option></select>
+  </div>
+  <button id="build" disabled>Armar jam</button>
+  <div id="status">La app tiene que estar abierta en http://localhost:5190</div>
+</main>
+<script>
+const API = "http://localhost:5190";
+const $ = (s) => document.querySelector(s);
+let TOKEN = "";
+const H = () => ({ "X-SC-Token": TOKEN });
+const status = (t, err) => { $("#status").textContent = t; $("#status").className = err ? "err" : ""; };
+
+async function load() {
+  try {
+    const r = await fetch(API + "/api/projects", { headers: H() });
+    if (r.status === 401) { $("#tokenBox").hidden = false; status("Pega el token para conectar con SKILL CREATOR.", true); return; }
+    $("#tokenBox").hidden = true;
+    const list = await r.json();
+    $("#proj").innerHTML = list.map((p) => `<option value="${p.slug}">${p.styleName} · ${p.creatorName}</option>`).join("");
+    $("#build").disabled = !list.length;
+    if (!list.length) status("Todavía no hay skills en SKILL CREATOR.");
+  } catch (e) {
+    status("No pude conectar con SKILL CREATOR en localhost:5190. Ábrela y vuelve a abrir el plugin.", true);
+  }
+}
+
+$("#build").onclick = async () => {
+  const slug = $("#proj").value;
+  $("#build").disabled = true;
+  try {
+    const board = await (await fetch(`${API}/api/projects/${encodeURIComponent(slug)}/board`, { headers: H() })).json();
+    const total = board.categories.reduce((n, c) => n + c.shots.length, 0);
+    let done = 0;
+    for (const c of board.categories) {
+      for (const s of c.shots) {
+        const r = await fetch(s.url, { headers: H() });
+        s.bytes = new Uint8Array(await r.arrayBuffer());
+        delete s.url;
+        done++;
+        if (done % 5 === 0) status(`Bajando screenshots ${done}/${total}…`);
+      }
+    }
+    status(`Armando ${board.categories.length} secciones…`);
+    parent.postMessage({ pluginMessage: { type: "build", board } }, "*");
+  } catch (e) {
+    status("Error: " + e.message, true);
+    $("#build").disabled = false;
+  }
+};
+
+onmessage = async (e) => {
+  const m = e.data.pluginMessage;
+  if (!m) return;
+  if (m.type === "progress") status(m.text);
+  if (m.type === "done") {
+    status(`Listo: ${m.sections} secciones, ${m.images} screenshots.`);
+    $("#build").disabled = false;
+    await fetch(`${API}/api/projects/${encodeURIComponent(m.slug)}/figma`, {
+      method: "POST", headers: { "Content-Type": "application/json", ...H() },
+      body: JSON.stringify({ url: m.url, sections: m.sections }),
+    }).catch(() => {});
+  }
+  if (m.type === "error") { status(m.text, true); $("#build").disabled = false; }
+  if (m.type === "token") { TOKEN = m.token || ""; $("#token").value = TOKEN; load(); }
+};
+$("#saveToken").onclick = () => {
+  TOKEN = $("#token").value.trim();
+  parent.postMessage({ pluginMessage: { type: "saveToken", token: TOKEN } }, "*");
+  load();
+};
+</script>
+</body>
+</html>

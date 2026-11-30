@@ -1,0 +1,15 @@
+{
+  "name": "SKILL CREATOR",
+  "id": "skill-creator-marleads-local",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editorType": ["figjam"],
+  "documentAccess": "dynamic-page",
+  "enablePrivatePluginApi": true,
+  "networkAccess": {
+    "allowedDomains": ["none"],
+    "devAllowedDomains": ["http://localhost:5190"],
+    "reasoning": "Reads the categorized screenshots and descriptions from the local SKILL CREATOR app."
+  }
+}
