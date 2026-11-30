@@ -554,7 +554,13 @@ export const Crosshair: React.FC<{ at: number; out?: number; x: number; y: numbe
 };
 
 /* ---------- CTA end card (brand of the account being edited, never the reference creator) ---------- */
-export const EndCard: React.FC<{ at: number; name: string; logo?: string; initials?: string; followAt?: number; ring?: string; caption?: boolean }> = ({ at, name, logo, initials = "AV", followAt, ring = "#E86A2C" }) => {
+/** CSS filter for the scene behind the end card: wrap the last scene in <div style={{filter: endCardBlur(frame, at)}}>. */
+export const endCardBlur = (frame: number, at: number) => {
+  const d = prog(frame, at, 10, outCubic);
+  return d > 0 ? `blur(${8 * d}px) saturate(${1 - 0.4 * d})` : undefined;
+};
+/** `logoFit="contain"` for wordmark logos on a square (never crop or alter a brand logo). */
+export const EndCard: React.FC<{ at: number; name: string; logo?: string; initials?: string; followAt?: number; ring?: string; caption?: boolean; logoFit?: "cover" | "contain" }> = ({ at, name, logo, initials = "AV", followAt, ring = "#E86A2C", logoFit = "cover" }) => {
   const frame = useCurrentFrame();
   if (frame < at) return null;
   const dim = prog(frame, at, 10, outCubic);
@@ -565,9 +571,10 @@ export const EndCard: React.FC<{ at: number; name: string; logo?: string; initia
   const press = frame >= fAt && frame < fAt + 4 ? 0.94 : 1;
   return (
     <AbsoluteFill>
-      <AbsoluteFill style={{ background: `rgba(10,10,14,${0.45 * dim})`, backdropFilter: `blur(${6 * dim}px) saturate(${1 - 0.5 * dim})` }} />
+      {/* No backdrop-filter: it mirrors the frame edges in renders. Blur the scene itself with endCardBlur(). */}
+      <AbsoluteFill style={{ background: `rgba(10,10,14,${0.5 * dim})` }} />
       <div style={{ position: "absolute", left: 540, top: interpolate(drop, [0, 1], [-200, 1210]), transform: "translate(-50%,-50%)", width: 150, height: 150, borderRadius: 75, background: "#fff", border: `6px solid ${ring}`, boxShadow: "0 18px 40px rgba(0,0,0,0.45)", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        {logo ? <Img src={logo} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <span style={{ fontFamily: SANS, fontWeight: 800, fontSize: 54, color: "#1B1B1B" }}>{initials}</span>}
+        {logo ? <Img src={logo} style={{ width: logoFit === "contain" ? "82%" : "100%", height: logoFit === "contain" ? "82%" : "100%", objectFit: logoFit }} /> : <span style={{ fontFamily: SANS, fontWeight: 800, fontSize: 54, color: "#1B1B1B" }}>{initials}</span>}
       </div>
       <div style={{ position: "absolute", left: 0, right: 0, top: 1310, textAlign: "center", opacity: txt, fontFamily: SANS }}>
         <div style={{ fontWeight: 800, fontSize: 34, color: "#fff", textShadow: "0 2px 10px rgba(0,0,0,0.5)" }}>{name}</div>
