@@ -32,7 +32,7 @@ One idea per frame. Each frame holds one lockup, at most one graphic, and lots o
 2. *Single-line karaoke mode* (calm stretches, quotes, lists): one line of 3–7 small/medium words (~44–50 px). Each word arrives grey (~40% white) and turns white over ~5 frames. Optionally a blue bar grows under or behind the words as they are spoken.
 
 **Placement on a talking head:** in the empty area under the chin, on the chest or the mic, ~55–65% down the frame. Never over the face, never in the bottom 20%. The caption **lane jumps** with the framing: ~y 620–700 on tight close-ups (just under the chin), ~y 1000–1100 on medium/wide shots. Re-place it on every punch-in cut. On a speaker framed left, the stack can sit right of the face (x ~75%).
-**Text behind the subject** (signature): on selected hero words and hook titles, the head or mic overlaps the letters (needs a person-segmentation matte).
+**Text behind the subject** (signature): on selected hero words and hook titles, the head or mic overlaps the letters (needs a person-segmentation matte; only when the user asks and the footage separates cleanly, otherwise keep the normal background: see `references/production-lessons.md`).
 **Colour adapts:** white text with a soft shadow or glow on dark footage; charcoal, navy or blue text on bright skies and white shirts.
 
 **Emphasis devices** (about one every 8–15 s):
@@ -98,12 +98,16 @@ sizes   hero 90–170 · setup 30–44 · single-line 44–50 · labels 14–30 
 ```
 
 ## 8. Workflow when the user asks for this style
-1. Transcribe word-level (this skill's `scripts/transcribe.mjs` with whisper.cpp, `--model large-v3-turbo`, add `--language es` for Spanish; if whisper.cpp is not installed, use any tool that gives word-level timestamps) and cut silences with padding (ask for the padding, or use what the user asks for, e.g. 30 ms).
-2. Split the script into phrases and pick each phrase's hero word and treatment (sans / italic / upright).
-3. Assign a scene type (section 4) to each phrase using section 5. Plan the background rotation and the emphasis boxes (one every 8–15 s).
-4. Hand the user a planning doc (script on one side, a recommended design per scene citing the reference reel and timestamp) before building, unless they say to go straight to the build.
-5. Build in Remotion (`src/reels/<slug>/`), 1080×1920 @ 30 fps, using the timings in section 6. Verify by rendering frame strips at the key moments (this skill's `scripts/frame_strip.py`, needs `pip install opencv-python numpy`) and compare them with the reference strips.
-6. When the reel is done, run section 9.
+Proven on 7 shipped reels (Natación, MAR LEADS, 3 Dólares, Gastar menos, Las parejas…). The detailed lessons behind each step are in `references/production-lessons.md`: read it before building.
+1. **Transcript.** Word-level with millisecond timestamps (this skill's `scripts/transcribe.mjs` with whisper.cpp, `--model large-v3-turbo`, `--language es` for Spanish; if whisper.cpp is not installed, use any tool that gives word-level timestamps). Save `out/<slug>/words.json` plus a readable `transcript.md` (index, start–end ms, word). Flag words whisper may have misheard against the script and ask. Cut silences only if the user wants it (ask for the padding, e.g. 30 ms); some takes stay uncut.
+2. **Phrases and heroes.** Split into phrases, pick each phrase's hero word and treatment (sans / italic / upright).
+3. **Scene plan.** Assign a scene type (section 4) per phrase using section 5. Plan the background rotation and the emphasis boxes (one every 8–15 s). Each scene names the exact word range it covers.
+4. **Planning page (before building, unless told to go straight to the build).** Publish an HTML page: the script with timestamps on the right, the recommended design per scene on the left, citing the reference reel and second. Show each reference as a short looping **video excerpt** (2–4 s, 360 px h264, muted, autoplay loop), not a still, so the motion is visible. Every scene gets Construir / Simplificar / Saltar buttons plus a notes box, and a "Copiar mis decisiones" button that copies all choices as text. List the open questions at the top (cited person's photo, b-roll source, music, CTA, misheard words).
+5. **Decisions.** The user pastes their choices back. Save them in `out/<slug>/decisions.md`. If an asset is missing (their own photos, a logo), build everything else and ask only for that.
+6. **Build** in Remotion (`src/reels/<slug>/Reel.tsx`), 1080×1920 @ 30 fps, timings from section 6, rules from `references/production-lessons.md`. Reuse the project's shared kit if it exists (lockup, karaoke line, card backgrounds, grain).
+7. **Verify** by rendering frames at every scene boundary and at each card's first and last frame (this skill's `scripts/frame_strip.py`, needs `pip install opencv-python numpy`, or `remotion still`). Check overlaps, safe zones and descenders before showing anything.
+8. **Render and export.** Normalize the audio, export the final with a descriptive title to the project's exports folder, and keep earlier versions (`… v2.mp4`). Revisions bump the version and list exactly what changed.
+9. When the reel is done, run section 9.
 
 ## 9. Improving this skill (shared with the whole agency)
 This skill is shared through the private GitHub repo `prodbydeka/agencia-skills` (plugin `minimal-viral`). Every user gets updates from there, so lessons that stay in one person's memory never reach the team.
