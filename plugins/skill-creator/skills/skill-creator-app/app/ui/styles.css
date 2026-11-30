@@ -190,6 +190,7 @@ p { line-height: 1.55; }
 
 .vid { background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
 .vid video { width: 100%; aspect-ratio: 9/16; display: block; background: #000; object-fit: cover; }
+.vid iframe, .vid > a img { width: 100%; aspect-ratio: 16/9; display: block; border: 0; background: #000; object-fit: cover; }
 .vid .meta { padding: 9px 11px; display: flex; justify-content: space-between; align-items: center; }
 .vid .meta b { font-family: var(--mono); font-size: 12px; }
 

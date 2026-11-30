@@ -21,7 +21,7 @@ const STEP_HELP = {
   scan: "Leyendo el perfil del creador y la lista de sus videos. Si la plataforma no deja listarlo sin sesión, Claude lo lista desde su navegador.",
   previews: "Armando una tira de frames de cada video para compararlo con el mejor video de referencia.",
   select: "Claude compara las tiras de frames contra el mejor video de referencia y propone al menos 20 videos con el mismo estilo. Después tú confirmas.",
-  download: "Descargando los videos elegidos en calidad completa.",
+  download: "Guardando los videos elegidos: en YouTube largo solo los links (se leen por streaming, sin ocupar disco); en reels, descarga completa.",
   analyze: "Transcribiendo cada video y midiendo su ritmo: cambios visuales y cortes por minuto, duración de cada toma, palabras por minuto y el gancho de los primeros 3 segundos.",
   frames: "Sacando frames y armando hojas de contacto para revisar cada video.",
   shots: "Claude revisa video por video, elige los momentos importantes y los categoriza.",
@@ -305,15 +305,18 @@ function pacingBlock(p) {
       </table></div></details></div>`;
 }
 
+const ytId = (u) => (String(u || "").match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/) || [])[1];
 function tabRefs(p) {
   const r = p.references;
   const title = esc(p.referencesDir || p.creator.name + " References");
   if (!r) return `<h2>${title}</h2><div class="empty" style="margin-top:14px">Los videos elegidos se descargan aquí.</div>`;
   return pacingBlock(p) + `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-      <div><h2>${title}</h2><div class="muted">${r.videos.length} videos · skill-creator/projects/${esc(p.slug)}/${title}/</div></div>
+      <div><h2>${title}</h2><div class="muted">${r.videos.length} videos · ${r.stream ? "por streaming, sin descargar (solo links)" : `skill-creator/projects/${esc(p.slug)}/${title}/`}</div></div>
       <a class="btn btn-sm" href="${fileUrl(p.slug, p.referencesDir + "/fuentes.txt")}" target="_blank">fuentes.txt</a></div>
     <div class="grid g-vids">${r.videos.map((v) => `
-      <div class="vid"><video src="${fileUrl(p.slug, v.file)}" controls preload="metadata" playsinline></video>
+      <div class="vid">${v.file ? `<video src="${fileUrl(p.slug, v.file)}" controls preload="metadata" playsinline></video>`
+        : ytId(v.url) ? `<iframe src="https://www.youtube-nocookie.com/embed/${ytId(v.url)}" loading="lazy" allowfullscreen title="${esc(v.title || "")}"></iframe>`
+        : `<a href="${esc(v.url)}" target="_blank" rel="noopener"><img src="${fileUrl(p.slug, `thumbs/${v.id}.jpg`)}" alt=""></a>`}
         <div class="meta"><b>${String(v.n).padStart(2, "0")}</b><span class="stat">${fmtT(Math.round(v.duration))} · <a href="${esc(v.url)}" target="_blank" rel="noopener">link</a></span></div></div>`).join("")}</div>`;
 }
 

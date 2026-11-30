@@ -418,19 +418,43 @@ def font(size):
     return ImageFont.load_default()
 
 
+HTTP_IN = ["-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "5"]
+
+
+def src_in(video):
+    """ffmpeg input args: local file, or a stream URL with reconnects (long reads over HTTP drop sometimes)."""
+    return [*HTTP_IN, "-i", str(video)] if str(video).startswith("http") else ["-i", str(video)]
+
+
 def grab(video, t, dest, width=None):
     vf = ["-vf", f"scale={width}:-2"] if width else []
-    subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-ss", f"{t:.3f}", "-i", str(video), "-frames:v", "1",
+    subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-ss", f"{t:.3f}", *src_in(video), "-frames:v", "1",
                     *vf, "-q:v", "3", str(dest)], check=False)
     return Path(dest).exists()
 
 
-def stream_url(url):
-    """Direct 360p video URL, so long videos can be sampled with ffmpeg without downloading them."""
-    r = subprocess.run([*YTDLP, *yt_args(url), "-g", "--no-warnings", "-f",
-                        "bv*[height<=360][ext=mp4]/bv*[height<=360]/worst", url], capture_output=True, text=True)
+def stream_url(url, height=360):
+    """Direct video URL (video-only when the platform splits it), so ffmpeg can read frames without downloading
+    the file. URLs expire after a few hours: resolve a fresh one each time a step needs it."""
+    fmt = (f"bv*[height<={height}][vcodec^=avc1]/bv*[height<={height}][ext=mp4]/bv*[height<={height}]/"
+           f"b[height<={height}]/worst")
+    r = subprocess.run([*YTDLP, *yt_args(url), "-g", "--no-warnings", "--no-playlist", "-f", fmt, url],
+                       capture_output=True, text=True)
     lines = [l for l in r.stdout.splitlines() if l.startswith("http")]
     return lines[0] if lines else None
+
+
+def streaming(proj):
+    """storage "stream": references are kept as links and read straight from the platform (no video files).
+    Default for long-form (YouTube videos are GBs); vertical reels still download (small, and the UI plays them)."""
+    return proj.get("storage", "stream" if proj.get("format") == "long" else "download") == "stream"
+
+
+def video_src(pdir, v, height=360):
+    """A reference's local file when it was downloaded, otherwise a fresh stream URL."""
+    if v.get("file") and (pdir / v["file"]).exists():
+        return pdir / v["file"]
+    return stream_url(v["url"], height)
 
 
 def strip(video, dest, n=8, w=180, dur=None, span=(0.0, 1.0)):
@@ -521,6 +545,20 @@ def step_download(pdir):
     refdir.mkdir(exist_ok=True)
     lines = []
     picked = sel["selected"]
+    numbered = list(enumerate(picked, 1))
+    if streaming(proj):
+        # no files: just the links (+ duration). frames, analyze and apply read from the stream.
+        log(f"Modo streaming: guardo los links de {len(picked)} videos en '{proj['referencesDir']}' (sin descargar).")
+        vids = []
+        for n, s in numbered:
+            c = by_id.get(s["id"], {"url": s.get("url")})
+            vids.append({"n": n, "id": s["id"], "url": c["url"], "title": c.get("title") or c.get("caption") or "",
+                         "duration": round(float(c.get("duration") or 0), 2), "stream": True})
+            log(f"  ✓ {n:02d}  {c['url']}")
+        (refdir / "fuentes.txt").write_text("".join(f"{v['n']:02d}  {v['url']}\n" for v in vids))
+        save(pdir / "references.json", {"stream": True, "videos": vids})
+        log(f"Listo: {len(vids)} links guardados.")
+        return
     log(f"Descargando {len(picked)} videos en calidad completa a '{proj['referencesDir']}'…")
 
     def one(args):
@@ -535,7 +573,6 @@ def step_download(pdir):
             ensure_h264(dest)
         log(f"  ✓ {n:02d}  {c['url']}")
 
-    numbered = list(enumerate(picked, 1))
     with ThreadPoolExecutor(3) as ex:
         list(ex.map(one, numbered))
     for n, s in numbered:
@@ -571,15 +608,36 @@ def step_frames(pdir):
     per = cols * rows
     fnt = font(16)
     sheets = []
-    for v in refs["videos"]:
+
+    def extract(v):
         n = v["n"]
         fdir = pdir / "frames" / f"r{n:02d}"
         fdir.mkdir(exist_ok=True)
-        # round=up: frame n is exactly at (n-1)/fps, so sheet labels match the full-res grab in "apply"
-        # (the default rounding lands half an interval late: 1 s late at 0.5 fps)
-        if not any(fdir.iterdir()):
-            subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-i", str(pdir / v["file"]), "-vf",
-                            f"fps={fps}:round=up,scale={w}:-2", "-q:v", "4", str(fdir / "%05d.jpg")], check=True)
+        if (fdir / ".complete").exists() or (any(fdir.iterdir()) and not v.get("stream")):
+            return
+        for attempt in range(2):
+            for f in fdir.glob("*.jpg"):
+                f.unlink()
+            src = video_src(pdir, v, 360)
+            if not src:
+                continue
+            # round=up: frame n is exactly at (n-1)/fps, so sheet labels match the full-res grab in "apply"
+            # (the default rounding lands half an interval late: 1 s late at 0.5 fps)
+            r = subprocess.run([FFMPEG, "-y", "-loglevel", "error", *src_in(src), "-an", "-vf",
+                                f"fps={fps}:round=up,scale={w}:-2", "-q:v", "4", str(fdir / "%05d.jpg")])
+            got = len(list(fdir.glob("*.jpg")))
+            want = (v.get("duration") or 0) * fps * 0.9
+            if r.returncode == 0 and got and got >= want:
+                (fdir / ".complete").write_text("ok")
+                return
+            log(f"  … r{n:02d}: lectura incompleta ({got} frames), reintento")
+        log(f"  ✗ r{n:02d}: no pude leer el video")
+
+    with ThreadPoolExecutor(3 if refs.get("stream") else 1) as ex:
+        list(ex.map(extract, refs["videos"]))
+    for v in refs["videos"]:
+        n = v["n"]
+        fdir = pdir / "frames" / f"r{n:02d}"
         frames = [((int(f.stem) - 1) / fps, f) for f in sorted(fdir.glob("*.jpg"))]
         total = len(frames)
         if long_form:
@@ -635,7 +693,7 @@ def step_apply(pdir):
     # rebuild from scratch: shots may have been moved between categories or removed in the app
     for old in out.glob("*.jpg"):
         old.unlink()
-    counters, files, by_cat = {}, [], {}
+    counters, files, by_cat, jobs = {}, [], {}, []
     keep = [s for s in shots["shots"] if not s.get("deleted")]
     for s in sorted(keep, key=lambda s: (str(s["category"]).zfill(2), s["video"], s["t"])):
         cat = str(s["category"]).zfill(2)
@@ -644,10 +702,24 @@ def step_apply(pdir):
         if not v:
             continue
         name = f"{cat}_{counters[cat]:02d}_r{int(s['video'])}_{float(s['t']):.1f}s.jpg"
-        if grab(pdir / v["file"], float(s["t"]), out / name):
-            s["file"] = f"screenshots/{name}"
-            files.append(name)
-            by_cat.setdefault(cat, []).append(out / name)
+        jobs.append((s, v, cat, name))
+    # full-res frames: from the local file, or seeking straight into the 1080p stream (one URL per video)
+    srcs = {}
+    for v in {id(v): v for _, v, _, _ in jobs}.values():
+        srcs[v["n"]] = video_src(pdir, v, 1080)
+
+    def one(job):
+        s, v, cat, name = job
+        src = srcs.get(v["n"])
+        return job if src and grab(src, float(s["t"]), out / name) else None
+
+    with ThreadPoolExecutor(6) as ex:
+        for job in ex.map(one, jobs):
+            if job:
+                s, v, cat, name = job
+                s["file"] = f"screenshots/{name}"
+                files.append(name)
+                by_cat.setdefault(cat, []).append(out / name)
     for s in shots["shots"]:
         if s.get("deleted"):
             s.pop("file", None)
@@ -658,7 +730,7 @@ def step_apply(pdir):
 
 def scene_cuts(video):
     """Cut times from ffmpeg scene detection."""
-    r = subprocess.run([FFMPEG, "-hide_banner", "-i", str(video), "-vf", "scale=160:-2,select='gt(scene,0.32)',showinfo",
+    r = subprocess.run([FFMPEG, "-hide_banner", *src_in(video), "-vf", "scale=160:-2,select='gt(scene,0.32)',showinfo",
                         "-an", "-f", "null", "-"], capture_output=True, text=True)
     return [round(float(m), 2) for m in re.findall(r"pts_time:([\d.]+)", r.stderr)]
 
@@ -666,7 +738,7 @@ def scene_cuts(video):
 def visual_changes(video, fps=4, threshold=15):
     """Moments where the picture changes a lot (hard cuts AND graphic/blur transitions, cards popping in).
     Blurred 32x18 luma, mean abs difference vs the previous sample; calibrated on @josephswork reels."""
-    r = subprocess.run([FFMPEG, "-v", "error", "-i", str(video), "-vf", f"fps={fps}:round=up,scale=32:18,boxblur=1",
+    r = subprocess.run([FFMPEG, "-v", "error", *src_in(video), "-an", "-vf", f"fps={fps}:round=up,scale=32:18,boxblur=1",
                         "-f", "rawvideo", "-pix_fmt", "gray", "-"], capture_output=True)
     n = 32 * 18
     frames = [r.stdout[i:i + n] for i in range(0, len(r.stdout) - n + 1, n)]
@@ -694,21 +766,36 @@ def step_analyze(pdir):
     log(f"  whisper: {wdir} · modelo {model}")
     env = {**os.environ, "WHISPER_DIR": str(wdir), "SC_FFMPEG": FFMPEG}
     rows = []
+    tmp = pdir / ".tmp-audio"
     for v in refs["videos"]:
         n = v["n"]
-        video = pdir / v["file"]
+        local = bool(v.get("file")) and (pdir / v["file"]).exists()
         wj = tdir / f"r{n:02d}.json"
         if not wj.exists():
-            r = subprocess.run([NODE, str(APP_DIR / "py" / "transcribe.mjs"), str(video), str(wj),
-                                "--model", model, "--language", "auto"], capture_output=True, text=True, env=env)
-            if r.returncode != 0:
-                log(f"  ✗ r{n:02d} transcripción: {r.stderr.strip()[-300:]}")
+            audio = pdir / v["file"] if local else None
+            if not local:
+                # streaming: only the audio track, to a temp file deleted right after whisper
+                tmp.mkdir(exist_ok=True)
+                cmd = [*YTDLP, *yt_args(v["url"]), "-q", "--no-warnings", "--no-playlist", "-f", "ba[ext=m4a]/ba/b",
+                       "-o", str(tmp / f"r{n:02d}.%(ext)s"), v["url"]]
+                subprocess.run(cmd, capture_output=True, text=True)
+                audio = next(iter(sorted(tmp.glob(f"r{n:02d}.*"))), None)
+            if audio:
+                r = subprocess.run([NODE, str(APP_DIR / "py" / "transcribe.mjs"), str(audio), str(wj),
+                                    "--model", model, "--language", "auto"], capture_output=True, text=True, env=env)
+                if r.returncode != 0:
+                    log(f"  ✗ r{n:02d} transcripción: {r.stderr.strip()[-300:]}")
+            else:
+                log(f"  ✗ r{n:02d}: no pude bajar el audio")
+            if not local:
+                shutil.rmtree(tmp, ignore_errors=True)
+        video = pdir / v["file"] if local else stream_url(v["url"], 360)
         words = load(wj, []) or []
         text = " ".join(w["text"] for w in words).replace(" ,", ",").replace(" .", ".")
         (tdir / f"r{n:02d}.txt").write_text(text + "\n")
-        dur = v.get("duration") or duration(video)
-        cuts = scene_cuts(video)
-        changes = visual_changes(video)
+        dur = v.get("duration") or (duration(video) if video else 0)
+        cuts = scene_cuts(video) if video else []
+        changes = visual_changes(video) if video else []
         shots_len = [b - a for a, b in zip([0.0] + cuts, cuts + [dur]) if b - a > 0.05]
         speech = [w for w in words if w["endMs"] > w["startMs"]]
         talk_s = (speech[-1]["endMs"] - speech[0]["startMs"]) / 1000 if speech else 0

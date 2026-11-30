@@ -117,7 +117,7 @@ const STEPS = [
   { id: "select", kind: "ai", label: "Elegir 20+ videos", needs: ["previews"], out: "selection.json",
     // Claude proposes, the user confirms (and can add/remove videos) before anything is downloaded
     review: (d) => readJSON(path.join(d, "selection.json"))?.confirmed ? null : "Revisa y confirma la selección" },
-  { id: "download", kind: "auto", label: "Descargar references", needs: ["select"], out: "download.done" },
+  { id: "download", kind: "auto", label: "Preparar references", needs: ["select"], out: "download.done" },
   { id: "analyze", kind: "auto", label: "Transcribir y medir ritmo", needs: ["download"], out: "analyze.done" },
   { id: "frames", kind: "auto", label: "Extraer frames", needs: ["download"], out: "frames.done" },
   { id: "shots", kind: "ai", label: "Elegir y categorizar screenshots", needs: ["frames"], out: "shots.json" },
@@ -493,6 +493,8 @@ http.createServer(async (req, res) => {
             bestUrl, styleName: String(b.styleName || "").trim() || `${name.toUpperCase()} STYLE`,
             minVideos: Number(b.minVideos) || 20, scanLimit: Number(b.scanLimit) || (format === "long" ? 50 : 60),
             referencesDir: `${name} References`,
+            // long-form: keep links and read frames/audio from the stream instead of storing GBs of video
+            storage: format === "long" ? "stream" : "download",
             seedCategories: format === "long" ? [...DEFAULT_CATEGORIES, ...LONG_EXTRA_CATEGORIES] : DEFAULT_CATEGORIES,
           };
           writeJSON(path.join(pdir(slug), "project.json"), proj);
