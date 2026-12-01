@@ -23,6 +23,11 @@
       "name": "animated-viral",
       "source": "./plugins/animated-viral",
       "description": "Estilo de edición Animated Viral (estilo @uncristianoinquieto): reels de historias ilustradas con voz en off latinoamericana (Remotion)."
+    },
+    {
+      "name": "yt-prem",
+      "source": "./plugins/yt-prem",
+      "description": "Estilo de edición YT PREM (estilo Daniel Dalen) para vlogs largos de YouTube en 16:9 (Remotion)."
     }
   ]
 }
