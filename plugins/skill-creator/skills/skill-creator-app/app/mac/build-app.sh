@@ -79,6 +79,30 @@ if ! up; then
   fi
 fi
 
+# already open? bring that window to the front instead of opening another one
+FOUND="\$(osascript 2>/dev/null <<'AS'
+if application "Google Chrome" is running then
+  tell application "Google Chrome"
+    repeat with w in windows
+      set i to 0
+      repeat with t in tabs of w
+        set i to i + 1
+        if URL of t starts with "http://localhost:5190" then
+          set active tab index of w to i
+          if minimized of w then set minimized of w to false
+          set index of w to 1
+          activate
+          return "yes"
+        end if
+      end repeat
+    end repeat
+  end tell
+end if
+return "no"
+AS
+)"
+[ "\$FOUND" = "yes" ] && exit 0
+
 if [ -d "/Applications/Google Chrome.app" ]; then
   open -na "Google Chrome" --args --app="\$URL" --new-window
 else
