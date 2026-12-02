@@ -40,6 +40,41 @@ const LOCAL_HELP = {
   download: "Haciendo copias 1080p H.264 de los videos elegidos en la carpeta References del proyecto (los originales no se tocan).",
 };
 const helpFor = (p, id) => (p?.source === "local" && LOCAL_HELP[id]) || STEP_HELP[id];
+// what the user sees while a step runs: the process name and a progress bar, never the raw log (same as EDITOR)
+const PROC = {
+  scan: "Leyendo el perfil del creador", previews: "Armando las tiras de frames", download: "Guardando los videos elegidos",
+  analyze: "Transcribiendo y midiendo el ritmo", frames: "Sacando frames y hojas de contacto", apply: "Guardando los screenshots",
+  "select.claude": "Claude está eligiendo los videos", "shots.claude": "Claude está eligiendo y categorizando los screenshots",
+  "describe.claude": "Claude está describiendo las categorías", "structure.claude": "Claude está sacando la estructura de guion",
+  "skill.claude": "Claude está creando la skill", "script.claude": "Claude está escribiendo el guion", "revision.claude": "Claude está aplicando tus cambios",
+};
+const PROC_LOCAL = { scan: "Leyendo la carpeta del material", download: "Haciendo copias 1080p de los videos" };
+const procTitle = (p, name) => (p?.source === "local" && PROC_LOCAL[name]) || PROC[name] || "Trabajando";
+const progBox = (name, title, startedAt) => `<div class="prog" data-prog="${esc(name)}"${startedAt ? ` data-since="${esc(startedAt)}"` : ""}><div class="prog-head"><b>${esc(title)}</b><span class="prog-pct"></span></div><div class="prog-bar"><i></i></div><div class="prog-sub muted">Arrancando…</div></div>`;
+const errBox = (name) => `<p class="errmsg" data-err="${esc(name)}">Revisando qué pasó…</p>`;
+const progSince = {};
+const mmss = (ms) => { const t = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
+// progress from the worker log: each finished item prints a ✓ (or ✗) line
+function progressOf(p, name, txt) {
+  const lines = String(txt || "").trim().split("\n").filter(Boolean);
+  const last = lines[lines.length - 1] || "";
+  if (/^Listo/.test(last)) return { pct: 100, sub: "Terminando…" };
+  const done = lines.filter((l) => /^\s*[✓✗]/.test(l)).length;
+  const total = { previews: p?.candidates?.items?.length, download: p?.selection?.selected?.length,
+    frames: p?.references?.videos?.length, analyze: p?.references?.videos?.length }[name];
+  const unit = { previews: "videos", download: "videos", frames: "videos", analyze: "videos" }[name];
+  if (total) {
+    if (name === "previews" && /Copia 1080p|Descargando el mejor/.test(last)) return { pct: 3, sub: "Preparando el mejor video…" };
+    return { pct: Math.min(99, (100 * done) / total), sub: done ? `${done} de ${total} ${unit}` : "Arrancando…" };
+  }
+  if (name === "scan" && done) return { pct: null, sub: `${done} videos leídos` };
+  return { pct: null, sub: null }; // nothing to measure: animated bar + elapsed time
+}
+function friendlyError(txt) {
+  const lines = String(txt || "").trim().split("\n").map((l) => l.trim()).filter(Boolean);
+  const msg = [...lines].reverse().find((l) => !/^(Traceback|File |\^|raise |During handling|subprocess\.|  )/.test(l) && !/^\s*at /.test(l) && !/^[✓]/.test(l)) || "";
+  return msg.replace(/^(SystemExit|Exception|Error|RuntimeError|CalledProcessError):\s*/, "").slice(0, 220) || "El proceso se detuvo sin dar un motivo.";
+}
 const fmtSize = (b) => b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : Math.round(b / 1e6) + " MB";
 // PUT one file to the project's material folder, with progress
 function uploadFile(slug, file, onProgress) {
@@ -329,7 +364,7 @@ function stepCard(p, s) {
     const a = state.auto;
     const autoOn = a?.enabled && a?.claude && AUTO_STEPS.has(s.id);
     const note = s.autoFailed
-      ? `<p class="muted" style="margin:6px 0 0;color:var(--red)">Claude automático no terminó este paso (${esc(s.autoFailed)}). Reintenta o pega el prompt a mano.</p><div class="log" data-log="${s.id}.claude">Cargando log…</div>`
+      ? `<p class="errmsg">Claude automático no terminó este paso. Reintenta o pega el prompt en Claude Code.</p>`
       : autoOn ? `<p class="muted" style="margin:6px 0 0">${a.running ? `Claude automático está en otro paso (${esc(a.running.label)}); sigue este después.` : "Claude automático lo empieza en unos segundos."} También puedes pegarlo a mano:</p>`
       : `<p class="muted" style="margin:6px 0 0">${esc(helpFor(p, s.id))} Pega esto en Claude Code (en este proyecto):</p>`;
     return `<div class="card action ai"><div>
@@ -364,14 +399,14 @@ function stepCard(p, s) {
   if (s.status === "error") return `<div class="card action err"><div>
       <div class="label" style="color:var(--red)">Error · ${esc(s.label)}</div>
       <h2>Algo falló en “${esc(s.label)}”</h2>
-      <div class="log" data-log="${s.id}">Cargando log…</div></div>
+      ${errBox(s.id)}</div>
       <button class="btn btn-sm" data-run="${s.id}">Reintentar</button></div>`;
   const isAi = s.kind === "ai";
   return `<div class="card action"><div>
       <div class="label">${isAi ? "Claude trabajando" : "Corriendo"} · ${esc(s.label)}</div>
-      <h2>${esc(s.label)}…</h2>
-      <p class="muted" style="margin:6px 0 0">${esc(helpFor(p, s.id))}${isAi ? " Claude automático lo está haciendo solo; puede tardar varios minutos." : ""}</p>
-      <div class="log" data-log="${s.id}${isAi ? ".claude" : ""}">Cargando log…</div></div><div></div></div>`;
+      <h2>${esc(s.label)}</h2>
+      ${progBox(isAi ? `${s.id}.claude` : s.id, procTitle(p, isAi ? `${s.id}.claude` : s.id), isAi && state.auto?.running?.key === `${p.slug}:${s.id}` ? state.auto.running.startedAt : null)}
+      <p class="muted" style="margin:8px 0 0">${esc(helpFor(p, s.id))}</p></div><div></div></div>`;
 }
 
 function actionCards(p) {
@@ -621,13 +656,32 @@ function bindMaterialDrop(p) {
   drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); send(e.dataTransfer.files); };
 }
 
+// fill the progress boxes and error lines from the logs (the user never sees the raw log)
+function paintProg(el, pct, sub, key) {
+  progSince[key] ||= el.dataset.since ? Date.parse(el.dataset.since) : Date.now();
+  const bar = el.querySelector(".prog-bar");
+  bar.classList.toggle("indet", pct == null);
+  bar.querySelector("i").style.width = pct == null ? "" : `${Math.max(3, Math.min(100, pct)).toFixed(1)}%`;
+  el.querySelector(".prog-pct").textContent = pct == null ? mmss(Date.now() - progSince[key]) : `${Math.round(pct)} %`;
+  el.querySelector(".prog-sub").textContent = sub || (el.dataset.prog.endsWith(".claude") ? "Puede tardar varios minutos; te aviso cuando termine." : "Trabajando…");
+}
 async function refreshLogs() {
+  if (state.script) {
+    for (const el of document.querySelectorAll("[data-prog]")) paintProg(el, null, null, `script:${state.script.id}:${el.dataset.prog}`);
+    return;
+  }
   if (!state.project) return;
-  for (const el of document.querySelectorAll("[data-log]")) {
-    const txt = await api(`/api/projects/${enc(state.project.slug)}/log/${el.dataset.log}`).catch(() => "");
-    const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 10;
-    el.textContent = txt || "Arrancando…";
-    if (atBottom) el.scrollTop = el.scrollHeight;
+  const p = state.project;
+  for (const el of document.querySelectorAll("[data-prog]")) {
+    const name = el.dataset.prog;
+    const claude = name.endsWith(".claude");
+    const txt = claude ? "" : await api(`/api/projects/${enc(p.slug)}/log/${name}`).catch(() => "");
+    const { pct, sub } = claude ? { pct: null, sub: null } : progressOf(p, name, txt);
+    paintProg(el, pct, sub, `${p.slug}:${name}`);
+  }
+  for (const el of document.querySelectorAll("[data-err]")) {
+    const txt = await api(`/api/projects/${enc(p.slug)}/log/${el.dataset.err}`).catch(() => "");
+    el.textContent = friendlyError(txt);
   }
 }
 
@@ -765,7 +819,13 @@ function renderScript(sc) {
       <h1>${esc(sc.script?.title || r.topic)}</h1>
       <div class="links"><a class="chip" href="${String(r.style).startsWith("skill:") ? "#/library" : `#/p/${enc(r.style)}`}">Estilo ${esc(r.styleName)} →</a>${r.brand ? `<span class="chip">Marca: ${esc(r.brand)}</span>` : ""}</div>
     </div></div>`;
-  const wait = sc.status === "waiting_ai" ? `<div class="card action ai"><div>
+  const auto = state.auto?.running?.key === `script:${sc.id}` ? state.auto.running : null;
+  const wait = sc.status === "waiting_ai" && auto ? `<div class="card action"><div>
+      <div class="label">Claude trabajando · ${sc.revision ? "Revisar guion" : "Escribir guion"}</div>
+      <h2>${sc.revision ? "Aplicando tus cambios" : "Escribiendo el guion"}</h2>
+      ${progBox(sc.revision ? "revision.claude" : "script.claude", PROC[sc.revision ? "revision.claude" : "script.claude"], auto.startedAt)}
+      ${sc.revision ? `<p class="muted" style="margin:8px 0 0">Cambios pedidos: “${esc(sc.revision.notes)}”</p>` : ""}</div><div></div></div>`
+    : sc.status === "waiting_ai" ? `<div class="card action ai"><div>
       <div class="label" style="color:#8A5A0E">Turno de Claude · ${sc.revision ? "Revisar guion" : "Escribir guion"}</div>
       <h2>${sc.revision ? "Aplicando tus cambios" : "Escribiendo el guion"}</h2>
       ${sc.revision ? `<p class="muted" style="margin:6px 0 0">Cambios pedidos: “${esc(sc.revision.notes)}”</p>` : `<p class="muted" style="margin:6px 0 0">Claude va a leer la estructura del estilo, las transcripciones de los videos de referencia y tus respuestas. Pega esto en Claude Code:</p>`}
@@ -784,6 +844,7 @@ function renderScript(sc) {
         <button class="btn btn-sm" id="copyScript">Copiar guion</button></div>
     </div>` : "";
   main.innerHTML = head + wait + brief + body;
+  refreshLogs();
   const rb = $("#reviseBtn");
   if (rb) rb.onclick = async () => {
     try { await post(`/api/scripts/${enc(sc.id)}/revise`, { notes: $("#reviseNotes").value }); toast("Listo. Pega el prompt en Claude Code."); poll(true); }
@@ -888,10 +949,11 @@ async function poll(force = false) {
       if ((force || sig !== state.sig) && !busy) { state.sig = sig; renderProject(p); } else refreshLogs();
     } else if (r.startsWith("#/scripts/") && !r.startsWith("#/scripts/new")) {
       const sc = await api(`/api/scripts/${enc(decodeURIComponent(r.slice(10)))}`);
-      const sig = JSON.stringify(sc);
+      // the running Claude job is part of the signature: the card turns into a progress bar when it starts
+      const sig = JSON.stringify(sc) + (state.auto?.running?.key || "");
       state.script = sc;
       const typing = document.activeElement?.id === "reviseNotes" && document.activeElement.value;
-      if ((force || sig !== state.sig) && !typing) { state.sig = sig; renderScript(sc); }
+      if ((force || sig !== state.sig) && !typing) { state.sig = sig; renderScript(sc); } else refreshLogs();
     }
   } catch (err) { main.innerHTML = `<div class="empty">${esc(err.message)}</div>`; }
 }
