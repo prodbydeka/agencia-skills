@@ -4,6 +4,7 @@
 Usage:  python3 -P sc.py <step> <project_dir>
 Steps:
   scan      list the creator's reels/tiktoks          -> candidates.json, thumbs/
+            (source "local": the videos + docs in the user's own folder, nothing downloaded)
   previews  low-res copy + 8-frame strip of each one  -> previews/<id>.mp4, previews/<id>_strip.jpg
             and the best reference video              -> reference/best.mp4, reference/best_strip.jpg
   download  full-quality copies of selection.json     -> "<Name> References/NN.mp4", fuentes.txt
@@ -22,6 +23,7 @@ import json
 import os
 import re
 import shutil
+import tempfile
 import subprocess
 import sys
 import time
@@ -32,8 +34,11 @@ from pathlib import Path
 
 try:
     from PIL import Image, ImageDraw, ImageFilter, ImageFont
-except ImportError:  # only "doctor" may run without Pillow
+except ImportError as _pil_err:  # only "doctor" may run without Pillow
     Image = ImageDraw = ImageFilter = ImageFont = None
+    PIL_ERROR = str(_pil_err)
+else:
+    PIL_ERROR = ""
 
 APP_DIR = Path(__file__).resolve().parents[1]
 HOME = Path.home()
@@ -332,8 +337,88 @@ def scan_youtube(proj, limit):
     return info, out[:limit]
 
 
+# ---------- source "local": the user's own edited videos ----------
+
+VIDEO_EXT = {".mp4", ".mov", ".m4v", ".mkv", ".webm", ".avi", ".mxf"}
+DOC_EXT = {".pdf", ".txt", ".md", ".rtf", ".docx", ".doc", ".pages", ".json", ".srt"}
+
+
+def is_local(proj):
+    return proj.get("source") == "local"
+
+
+def local_dir(proj, pdir):
+    d = proj.get("localDir") or "material"
+    return Path(d) if os.path.isabs(d) else pdir / d
+
+
+def local_id(stem, used):
+    base = re.sub(r"[^a-z0-9]+", "-", stem.lower()).strip("-")[:40] or "video"
+    i, cid = 2, base
+    while cid in used:
+        cid, i = f"{base}-{i}", i + 1
+    used.add(cid)
+    return cid
+
+
+def scan_local(pdir, proj):
+    root = local_dir(proj, pdir)
+    if not root.is_dir():
+        raise SystemExit(f"No encuentro la carpeta del material: {root}")
+    files = sorted(f for f in root.rglob("*") if f.is_file() and not any(p.startswith(".") for p in f.relative_to(root).parts))
+    vids = [f for f in files if f.suffix.lower() in VIDEO_EXT]
+    docs = [f for f in files if f.suffix.lower() in DOC_EXT]
+    log(f"Material propio: {root}  ({len(vids)} videos, {len(docs)} documentos)")
+    used, items = set(), []
+
+    def one(f):
+        codec, dur, (w, h) = probe(f, size=True)
+        return f, codec, dur, w, h
+
+    with ThreadPoolExecutor(6) as ex:
+        rows = list(ex.map(one, vids))
+    for f, codec, dur, w, h in rows:
+        if dur <= 0:
+            log(f"  ✗ {f.name}: no es un video legible")
+            continue
+        items.append({"id": local_id(f.stem, used), "url": f"local:{f}", "file": str(f), "local": True,
+                      "caption": str(f.relative_to(root).with_suffix("")), "duration": round(dur, 2),
+                      "width": w, "height": h, "codec": codec, "size": f.stat().st_size,
+                      "takenAt": int(f.stat().st_mtime)})
+        log(f"  ✓ {f.name}  {fmt_t(dur)}  {w}x{h} {codec}")
+    if not items:
+        raise SystemExit("La carpeta no tiene videos (mp4, mov, m4v, mkv, webm).")
+    vertical = sum(1 for x in items if x["height"] > x["width"])
+    log(f"  {vertical} verticales, {len(items) - vertical} horizontales")
+    info = {"handle": "material", "fullName": proj["creator"]["name"], "browser": None}
+    save(pdir / "candidates.json", {"platform": "local", "creator": info, "scannedAt": int(time.time()), "dir": str(root),
+                                    "docs": [{"name": str(d.relative_to(root)), "path": str(d), "size": d.stat().st_size} for d in docs],
+                                    "items": items})
+    log(f"Listo: {len(items)} videos y {len(docs)} documentos de contexto.")
+
+
+def make_proxy(src, dest, long_side=1920):
+    """1080p H.264 copy of a local reference (sources are often 4K HEVC 10-bit): fast to read for frames,
+    whisper and screenshots, plays in every browser, and screenshots land on the 1080 canvas the skill measures."""
+    if dest.exists() and dest.stat().st_size > 0:
+        return True
+    tmp = dest.with_name(f".{dest.stem}.{os.getpid()}.part.mp4")
+    vf = f"scale='if(gt(iw,ih),min({long_side},iw),-2)':'if(gt(iw,ih),-2,min({long_side},ih))',format=yuv420p"
+    for enc in (["-c:v", "h264_videotoolbox", "-b:v", "10M", "-allow_sw", "1"], ["-c:v", "libx264", "-crf", "18", "-preset", "veryfast"]):
+        r = subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-i", str(src), "-map", "0:v:0", "-map", "0:a:0?", "-vf", vf,
+                            *enc, "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(tmp)], capture_output=True, text=True)
+        if r.returncode == 0 and tmp.exists() and tmp.stat().st_size > 0:
+            tmp.replace(dest)
+            return True
+        log(f"    ({enc[1]} falló: {r.stderr.strip()[-200:]})")
+    tmp.unlink(missing_ok=True)
+    return False
+
+
 def step_scan(pdir):
     proj = load(pdir / "project.json")
+    if is_local(proj):
+        return scan_local(pdir, proj)
     limit = int(proj.get("scanLimit") or 60)
     plat = platform_of(proj["creator"]["url"])
     log(f"Escaneando {plat}: {proj['creator']['url']} (hasta {limit} videos)")
@@ -383,13 +468,19 @@ def ytdlp_download(url, out_tmpl, quality, browser):
     return r.returncode == 0, r.stderr[-600:]
 
 
-def probe(path):
-    """(codec, duration) read from ffmpeg's banner (ffprobe is not installed here)."""
+def probe(path, size=False):
+    """(codec, duration[, (w, h)]) read from ffmpeg's banner (ffprobe is not installed here)."""
     r = subprocess.run([FFMPEG, "-hide_banner", "-i", str(path)], capture_output=True, text=True)
     m = re.search(r"Duration: (\d+):(\d+):([\d.]+)", r.stderr)
     dur = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3)) if m else 0.0
     c = re.search(r"Video: (\w+)", r.stderr)
-    return (c.group(1) if c else ""), dur
+    if not size:
+        return (c.group(1) if c else ""), dur
+    wh = re.search(r"Video: .*?, (\d{2,5})x(\d{2,5})", r.stderr)
+    w, h = (int(wh.group(1)), int(wh.group(2))) if wh else (0, 0)
+    if re.search(r"rotation of -?90|displaymatrix: rotation of -?90", r.stderr):
+        w, h = h, w
+    return (c.group(1) if c else ""), dur, (w, h)
 
 
 def ensure_h264(path):
@@ -450,6 +541,37 @@ def streaming(proj):
     return proj.get("storage", "stream" if proj.get("format") == "long" else "download") == "stream"
 
 
+class temp_video:
+    """Low-res copy of a streamed reference in a temp folder, deleted on exit (with-block).
+    Reading YouTube's stream straight with ffmpeg is throttled to ~1x realtime; yt-dlp fetches the
+    whole 360p file in seconds. Local references are used as they are."""
+
+    def __init__(self, pdir, v, height=360, tag="v"):
+        self.pdir, self.v, self.height, self.tag, self.dir = pdir, v, height, tag, None
+
+    def __enter__(self):
+        v = self.v
+        if v.get("file") and (self.pdir / v["file"]).exists():
+            return self.pdir / v["file"]
+        self.dir = Path(tempfile.mkdtemp(prefix=f".tmp-{self.tag}-r{v['n']:02d}-", dir=self.pdir))
+        h = self.height
+        fmt = f"bv*[height<={h}][vcodec^=avc1]/bv*[height<={h}]/b[height<={h}]/worst"
+        err = ""
+        for _ in range(2):
+            r = subprocess.run([*YTDLP, *yt_args(v["url"]), "-q", "--no-warnings", "--no-playlist", "-f", fmt,
+                                "-o", str(self.dir / "v.%(ext)s"), v["url"]], capture_output=True, text=True)
+            got = [f for f in self.dir.glob("v.*") if not f.name.endswith(".part")]
+            if r.returncode == 0 and got:
+                return got[0]
+            err = r.stderr.strip()[-200:]
+        log(f"  ✗ r{v['n']:02d}: yt-dlp no pudo leer el video: {err}")
+        return None
+
+    def __exit__(self, *a):
+        if self.dir:
+            shutil.rmtree(self.dir, ignore_errors=True)
+
+
 def video_src(pdir, v, height=360):
     """A reference's local file when it was downloaded, otherwise a fresh stream URL."""
     if v.get("file") and (pdir / v["file"]).exists():
@@ -493,6 +615,8 @@ def step_previews(pdir):
     (pdir / "reference").mkdir(exist_ok=True)
 
     best = pdir / "reference" / "best.mp4"
+    if is_local(proj):
+        return previews_local(pdir, proj, cands, best)
     if not best.exists():
         log("Descargando el mejor video de referencia…")
         ok, err = ytdlp_download(proj["bestUrl"], str(pdir / "reference" / "best.%(ext)s"), "high", browser)
@@ -535,11 +659,67 @@ def step_previews(pdir):
     log(f"Listo: {done}/{len(items)} previews con tira de frames.")
 
 
+def previews_local(pdir, proj, cands, best):
+    items = cands["items"]
+    long_form = proj.get("format") == "long"
+    w = 240 if long_form else 180
+    pick = next((c for c in items if proj.get("bestFile") and c["file"] == proj["bestFile"]), None)
+    if pick and not best.exists():
+        log(f"Copia 1080p del mejor video: {Path(pick['file']).name}")
+        make_proxy(Path(pick["file"]), best)
+    if best.exists():
+        strip(best, pdir / "reference" / "best_strip.jpg", n=16, w=w, span=(0.02, 0.97))
+
+    def one(c):
+        st = pdir / "previews" / f"{c['id']}_strip.jpg"
+        if not st.exists() and strip(c["file"], st, n=12 if long_form else 10, w=w, dur=c.get("duration"), span=(0.02, 0.97)):
+            log(f"  ✓ {c['id']}")
+
+    log(f"Tiras de frames de {len(items)} videos (leídos de la carpeta, sin copiar)…")
+    with ThreadPoolExecutor(4) as ex:
+        list(ex.map(one, items))
+    done = sum(1 for c in items if (pdir / "previews" / f"{c['id']}_strip.jpg").exists())
+    log(f"Listo: {done}/{len(items)} tiras.")
+
+
+def download_local(pdir, proj, cands, sel):
+    """Material propio: 1080p H.264 copies of the chosen videos in '<Name> References/NN.mp4' (originals untouched)."""
+    by_id = {c["id"]: c for c in cands["items"]}
+    refdir = pdir / proj["referencesDir"]
+    refdir.mkdir(exist_ok=True)
+    picked = [(n, s, by_id[s["id"]]) for n, s in enumerate(sel["selected"], 1) if s["id"] in by_id]
+    best = pdir / "reference" / "best.mp4"
+    if not best.exists() and sel.get("best") in by_id:
+        log(f"Copia 1080p del mejor video (elegido por Claude): {Path(by_id[sel['best']]['file']).name}")
+        if make_proxy(Path(by_id[sel["best"]]["file"]), best):
+            strip(best, pdir / "reference" / "best_strip.jpg", n=16, w=240 if proj.get("format") == "long" else 180, span=(0.02, 0.97))
+    log(f"Copias 1080p de {len(picked)} videos en '{proj['referencesDir']}' (los originales no se tocan)…")
+
+    def one(args):
+        n, s, c = args
+        ok = make_proxy(Path(c["file"]), refdir / f"{n:02d}.mp4")
+        log(f"  {'✓' if ok else '✗'} {n:02d}  {Path(c['file']).name}")
+
+    with ThreadPoolExecutor(3) as ex:
+        list(ex.map(one, picked))
+    (refdir / "fuentes.txt").write_text("".join(f"{n:02d}  {c['file']}\n" for n, s, c in picked))
+    vids = []
+    for n, s, c in picked:
+        f = refdir / f"{n:02d}.mp4"
+        if f.exists():
+            vids.append({"n": n, "id": s["id"], "file": f"{proj['referencesDir']}/{n:02d}.mp4", "url": c["url"],
+                         "source": c["file"], "title": c.get("caption") or "", "duration": round(duration(f), 2)})
+    save(pdir / "references.json", {"local": True, "videos": vids})
+    log(f"Listo: {len(vids)}/{len(picked)} copias.")
+
+
 def step_download(pdir):
     proj = load(pdir / "project.json")
     cands = load(pdir / "candidates.json")
     sel = load(pdir / "selection.json")
     browser = (cands.get("creator") or {}).get("browser")
+    if is_local(proj):
+        return download_local(pdir, proj, cands, sel)
     by_id = {c["id"]: c for c in cands["items"]}
     refdir = pdir / proj["referencesDir"]
     refdir.mkdir(exist_ok=True)
@@ -615,23 +795,19 @@ def step_frames(pdir):
         fdir.mkdir(exist_ok=True)
         if (fdir / ".complete").exists() or (any(fdir.iterdir()) and not v.get("stream")):
             return
-        for attempt in range(2):
-            for f in fdir.glob("*.jpg"):
-                f.unlink()
-            src = video_src(pdir, v, 360)
-            if not src:
-                continue
-            # round=up: frame n is exactly at (n-1)/fps, so sheet labels match the full-res grab in "apply"
-            # (the default rounding lands half an interval late: 1 s late at 0.5 fps)
-            r = subprocess.run([FFMPEG, "-y", "-loglevel", "error", *src_in(src), "-an", "-vf",
-                                f"fps={fps}:round=up,scale={w}:-2", "-q:v", "4", str(fdir / "%05d.jpg")])
-            got = len(list(fdir.glob("*.jpg")))
-            want = (v.get("duration") or 0) * fps * 0.9
-            if r.returncode == 0 and got and got >= want:
-                (fdir / ".complete").write_text("ok")
-                return
-            log(f"  … r{n:02d}: lectura incompleta ({got} frames), reintento")
-        log(f"  ✗ r{n:02d}: no pude leer el video")
+        for f in fdir.glob("*.jpg"):
+            f.unlink()
+        r = None
+        with temp_video(pdir, v, 360, "frames") as src:
+            if src:
+                # round=up: frame n is exactly at (n-1)/fps, so sheet labels match the full-res grab in "apply"
+                # (the default rounding lands half an interval late: 1 s late at 0.5 fps)
+                r = subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-i", str(src), "-an", "-vf",
+                                    f"fps={fps}:round=up,scale={w}:-2", "-q:v", "4", str(fdir / "%05d.jpg")])
+        if r and r.returncode == 0 and any(fdir.glob("*.jpg")):
+            (fdir / ".complete").write_text("ok")
+        else:
+            log(f"  ✗ r{n:02d}: no pude sacar frames")
 
     with ThreadPoolExecutor(3 if refs.get("stream") else 1) as ex:
         list(ex.map(extract, refs["videos"]))
@@ -789,13 +965,13 @@ def step_analyze(pdir):
                 log(f"  ✗ r{n:02d}: no pude bajar el audio")
             if not local:
                 shutil.rmtree(tmp, ignore_errors=True)
-        video = pdir / v["file"] if local else stream_url(v["url"], 360)
         words = load(wj, []) or []
         text = " ".join(w["text"] for w in words).replace(" ,", ",").replace(" .", ".")
         (tdir / f"r{n:02d}.txt").write_text(text + "\n")
-        dur = v.get("duration") or (duration(video) if video else 0)
-        cuts = scene_cuts(video) if video else []
-        changes = visual_changes(video) if video else []
+        with temp_video(pdir, v, 360, "analyze") as video:
+            dur = v.get("duration") or (duration(video) if video else 0)
+            cuts = scene_cuts(video) if video else []
+            changes = visual_changes(video) if video else []
         shots_len = [b - a for a, b in zip([0.0] + cuts, cuts + [dur]) if b - a > 0.05]
         speech = [w for w in words if w["endMs"] > w["startMs"]]
         talk_s = (speech[-1]["endMs"] - speech[0]["startMs"]) / 1000 if speech else 0
@@ -832,7 +1008,7 @@ def step_doctor(_pdir=None):
     v = sys.version_info
     add("python", "Python 3.9+", v >= (3, 9), f"{sys.executable} ({v.major}.{v.minor})",
         "Instala Python 3.12 desde python.org", "todo")
-    add("pillow", "Pillow (imágenes)", Image is not None, "ok" if Image else "falta",
+    add("pillow", "Pillow (imágenes)", Image is not None, "ok" if Image else f"falta ({PIL_ERROR[:700]})",
         f"{sys.executable} -m pip install --user pillow", "todo")
     yt = ytdlp_cmd()
     add("ytdlp", "yt-dlp (descargas)", yt, " ".join(yt) if yt else "falta",

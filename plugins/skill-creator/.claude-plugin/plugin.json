@@ -1,5 +1,5 @@
 {
   "name": "skill-creator",
-  "version": "1.1.0",
-  "description": "SKILL CREATOR: app local (estilo MarLeads) para entrenar estilos de edición a partir de un creador de referencia (Instagram, TikTok o YouTube, vertical o largo) y crear guiones con SCRIPT CREATOR. Los pasos de IA los hace tu propio Claude Code."
+  "version": "1.3.0",
+  "description": "SKILL CREATOR: app local (estilo MarLeads) para entrenar estilos de edición a partir de un creador de referencia (Instagram, TikTok o YouTube, vertical o largo) o de tu propio material (una carpeta con videos que tú editaste), crear guiones con SCRIPT CREATOR y editar brutos con EDITOR. Los pasos de IA los hace tu propio Claude Code."
 }

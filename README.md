@@ -23,7 +23,7 @@ Luego en `/plugin` → Marketplaces → agencia-skills, activa **auto-update**.
 |---|---|---|
 | `minimal-viral` | Premium minimalista estilo Arthur Brooks: palabra protagonista, un solo azul, tarjetas con textura | "edítalo en minimal viral" |
 | `ig-viral` | Dinámico estilo @josephswork: captions karaoke Creato + Garamond, tarjetas de UI, paneles split, diagramas, contadores, CTA con comentario | "edítalo en estilo IG viral" |
-| `skill-creator` | App local SKILL CREATOR: entrena un estilo nuevo desde un creador de referencia (IG, TikTok o YouTube) y crea guiones con SCRIPT CREATOR | "instala SKILL CREATOR" / "abre SKILL CREATOR" |
+| `skill-creator` | App local SKILL CREATOR: entrena un estilo nuevo desde un creador de referencia (IG, TikTok o YouTube) o desde tu propio material, crea guiones con SCRIPT CREATOR y edita brutos con EDITOR | "instala SKILL CREATOR" / "abre SKILL CREATOR" |
 | `animated-viral` | Historias animadas estilo @uncristianoinquieto: escenas dibujadas en código con luz y cámara continua, voz en off latinoamericana (ElevenLabs), captions con caja de selección, badges, sellos, mapas | "haz un reel Animated Viral sobre…" |
 | `yt-prem` | Vlogs largos de YouTube en 16:9 estilo Daniel Dalen: subtítulos en minúscula con caja negra, títulos amarillos ultra condensados para hora y lugar, nombre partido en el cold open, ventana redondeada, light leak + flash | "edítalo en estilo YT PREM" |
 

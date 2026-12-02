@@ -41,7 +41,7 @@ figma.ui.onmessage = async (msg) => {
     const title = text(board.title, 120, "Bold", INK);
     title.x = x0; title.y = y; made.push(title);
     y += title.height + 8;
-    const sub = text(`Referencias de ${board.creator.name} (@${board.creator.handle}) · SKILL CREATOR`, 28, "Regular", NAVY);
+    const sub = text(board.creator.platform === "local" ? `Material propio · ${board.categories.reduce((a, c) => a + c.shots.length, 0)} screenshots · SKILL CREATOR` : `Referencias de ${board.creator.name} (@${board.creator.handle}) · SKILL CREATOR`, 28, "Regular", NAVY);
     sub.x = x0; sub.y = y; made.push(sub);
     y += sub.height + 40;
     if (board.overview) {

@@ -1,0 +1,16 @@
+{
+  "_doc": "Editing styles the EDITOR offers. Every folder in .claude/skills with a SKILL.md shows up in the library; this file adds what the app needs to know (format, input, silence cutting). cutGaps = cut silences longer than N seconds before the scene plan (null = keep the take as it is, the plan decides).",
+  "styles": {
+    "minimal-viral": { "name": "Minimal Viral", "format": "vertical", "input": "camera", "cutGaps": 0.15, "editingRules": false,
+      "pitch": "Premium minimal, palabras héroe, un azul eléctrico, tarjetas de texto." },
+    "ig-viral": { "name": "IG VIRAL", "format": "vertical", "input": "camera", "cutGaps": 0.15, "editingRules": false,
+      "pitch": "Product-demo de @josephswork: captions karaoke Creato + Garamond, tarjetas UI, paneles azul/crema." },
+    "yt-prem": { "name": "YT PREM", "format": "horizontal", "input": "camera", "cutGaps": null, "editingRules": false,
+      "pitch": "Vlog largo 16:9 estilo Daniel Dalen: títulos amarillos de hora y lugar, subtítulos en caja." },
+    "animated-viral": { "name": "Animated Viral", "format": "vertical", "input": "voice", "cutGaps": null, "editingRules": false,
+      "pitch": "Historia ilustrada sin persona en cámara, voz en off; sube el audio de la voz." },
+    "remotion-reel": { "name": "Edición estándar (6 reglas)", "format": "vertical", "input": "camera", "cutGaps": 0.1, "editingRules": true,
+      "external": true, "pitch": "Talking head con las 6 reglas: captions de ≤3 palabras, cortes >0.1 s, esquinas rectas, sin pops." }
+  },
+  "skip": ["skill-creator-app", "editor-app"]
+}

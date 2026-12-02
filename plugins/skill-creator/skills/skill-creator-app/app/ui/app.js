@@ -1,7 +1,7 @@
 // SKILL CREATOR UI: skills (style breakdowns) + SCRIPT CREATOR
 const $ = (s, el = document) => el.querySelector(s);
 const main = $("#main");
-const state = { route: "", project: null, script: null, sig: "", tab: "videos", onlySel: false, selDraft: null, me: null, doctor: null };
+const state = { route: "", project: null, script: null, sig: "", tab: "videos", onlySel: false, selDraft: null, me: null, doctor: null, auto: null };
 
 const GROUPS = [
   { n: "01", t: "Links de referencia", steps: [] },
@@ -31,7 +31,27 @@ const STEP_HELP = {
   skill: "Claude convierte todo el breakdown en una skill de edición (SKILL.md, referencias y kit de Remotion).",
   figma: "Arma el jam en FigJam con una sección por categoría, sus screenshots y su descripción.",
 };
-const PLATFORM = { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube" };
+const PLATFORM = { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", local: "Material propio" };
+// Material propio: same pipeline, the texts change (nothing is scanned online or downloaded)
+const LOCAL_HELP = {
+  scan: "Leyendo la carpeta del material: duración, resolución y códec de cada video, y los documentos de contexto (guiones, propuestas).",
+  previews: "Armando una tira de frames de cada video directo de la carpeta, sin copiar nada.",
+  select: "Claude revisa todo el material, quita duplicados (copias, versiones repetidas) y lo que no sea del estilo, y elige el mejor video si no lo marcaste. Después tú confirmas.",
+  download: "Haciendo copias 1080p H.264 de los videos elegidos en la carpeta References del proyecto (los originales no se tocan).",
+};
+const helpFor = (p, id) => (p?.source === "local" && LOCAL_HELP[id]) || STEP_HELP[id];
+const fmtSize = (b) => b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : Math.round(b / 1e6) + " MB";
+// PUT one file to the project's material folder, with progress
+function uploadFile(slug, file, onProgress) {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open("PUT", `/api/projects/${enc(slug)}/upload?name=${enc(file.name)}`);
+    x.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
+    x.onload = () => x.status < 300 ? resolve(JSON.parse(x.responseText)) : reject(new Error((() => { try { return JSON.parse(x.responseText).error; } catch { return x.statusText; } })()));
+    x.onerror = () => reject(new Error("Se cortó la subida"));
+    x.send(file);
+  });
+}
 const FORMAT = { short: "Vertical", long: "Largo horizontal" };
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -59,6 +79,17 @@ const post = (path, body) => api(path, { method: "POST", body: JSON.stringify(bo
 const copyBtn = (text, label = "Copiar", cls = "btn btn-sm") => `<button class="${cls}" data-copy="${esc(text)}">${label}</button>`;
 
 // ---------- install check ----------
+const AUTO_STEPS = new Set(["select", "shots", "describe", "structure", "skill"]);
+function autoBox() {
+  const a = state.auto;
+  if (!a) return "";
+  const status = !a.claude ? "Falta el comando claude. En la Terminal: curl -fsSL https://claude.ai/install.sh | bash y luego corre claude una vez para iniciar sesión"
+    : !a.enabled ? "Apagado: tú pegas los prompts en Claude Code"
+    : a.running ? `Trabajando: ${a.running.label}` : "Encendido: hace solo los pasos de IA";
+  return `<div class="autobox${a.enabled && a.claude ? " on" : ""}">
+    <label><input type="checkbox" data-auto-toggle ${a.enabled ? "checked" : ""} ${a.claude ? "" : "disabled"}> Claude automático</label>
+    <div class="muted">${esc(status)}</div></div>`;
+}
 function doctorBanner() {
   const d = state.doctor;
   if (!d || d.ok) return "";
@@ -85,8 +116,10 @@ async function loadMe() {
 
 // ---------- sidebar ----------
 async function renderSidebar() {
+  api("/api/auto").then((a) => { state.auto = a; const el = $("#autoBox"); if (el && document.activeElement?.dataset?.autoToggle === undefined) el.innerHTML = autoBox(); }).catch(() => {});
+  if (typeof Editor !== "undefined" && Editor.owns(state.route)) return Editor.sidebar();
   const inScripts = state.route.startsWith("#/scripts");
-  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", (a.dataset.nav === "scripts") === inScripts));
+  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === (inScripts ? "scripts" : "skills")));
   if (inScripts) {
     const list = await api("/api/scripts").catch(() => []);
     const id = state.route.startsWith("#/scripts/") ? decodeURIComponent(state.route.slice(10)) : null;
@@ -106,47 +139,83 @@ async function renderSidebar() {
     <nav class="projects">${list.length ? list.map((p) => `
       <a class="proj ${p.slug === slug ? "active" : ""}" href="#/p/${enc(p.slug)}">
         <div class="proj-name">${esc(p.styleName)}</div>
-        <div class="proj-sub">${esc(p.creatorName)} · ${esc(PLATFORM[p.platform] || "")}${p.format === "long" ? " largo" : ""} · ${p.current ? esc(STATUS_TXT[p.current.status] + ": " + p.current.label) : "Completa"}</div>
+        <div class="proj-sub">${p.source === "local" ? "" : esc(p.creatorName) + " · "}${esc(PLATFORM[p.platform] || "")}${p.format === "long" ? " largo" : ""} · ${p.current ? esc(STATUS_TXT[p.current.status] + ": " + p.current.label) : "Completa"}</div>
         <div class="bar"><i style="width:${Math.round(p.progress * 100)}%"></i></div>
       </a>`).join("") : `<div class="proj-sub" style="padding:0 6px">Todavía no hay skills.</div>`}</nav>`;
 }
 
 // ---------- new skill ----------
+const newState = { files: [], folder: null };
 function renderNew() {
   main.dataset.format = "short";
+  newState.files = []; newState.folder = null;
   main.innerHTML = doctorBanner() + `
     <div class="hero">
       <div class="label" style="color:var(--navy)">Entrenar una skill nueva</div>
-      <h1>Del creador de referencia<br>a una skill de edición.</h1>
-      <p>Pega el perfil del creador (Instagram, TikTok o YouTube) y su mejor video. La app busca 20+ videos con el mismo estilo, los descarga, los transcribe, saca screenshots de cada parte de la edición, los categoriza en FigJam, describe cada categoría y saca la estructura de guion para SCRIPT CREATOR.</p>
+      <h1>De tus referencias<br>a una skill de edición.</h1>
+      <p>Parte de un creador de redes (Instagram, TikTok o YouTube) o de tu propio material: una carpeta con videos que tú editaste. La app elige los videos del estilo, los transcribe, saca screenshots de cada parte de la edición, los categoriza en FigJam, describe cada categoría y saca la estructura de guion para SCRIPT CREATOR.</p>
     </div>
     <form class="card form" id="newForm">
       <div class="field">
-        <label>Link del creador de referencia</label>
-        <input name="creatorUrl" placeholder="instagram.com/usuario  ·  tiktok.com/@usuario  ·  youtube.com/@canal" required>
-        <div class="hint">Perfil de Instagram o TikTok, o canal de YouTube.</div>
+        <label>¿De dónde salen las referencias?</label>
+        <div class="seg" id="srcSeg">
+          <label><input type="radio" name="source" value="social" checked><span><b>Creador de redes</b>Perfil de Instagram, TikTok o YouTube</span></label>
+          <label><input type="radio" name="source" value="local"><span><b>Material propio</b>Una carpeta o archivos con videos que tú editaste</span></label>
+        </div>
       </div>
-      <div class="field">
-        <label>Mejor video de referencia</label>
-        <input name="bestUrl" placeholder="instagram.com/reel/…  ·  tiktok.com/@usuario/video/…  ·  youtube.com/watch?v=…" required>
-        <div class="hint">El video que mejor representa el estilo. Todos los videos elegidos se van a parecer a este.</div>
-      </div>
+      <fieldset id="fsSocial" class="fs">
+        <div class="field">
+          <label>Link del creador de referencia</label>
+          <input name="creatorUrl" placeholder="instagram.com/usuario  ·  tiktok.com/@usuario  ·  youtube.com/@canal" required>
+          <div class="hint">Perfil de Instagram o TikTok, o canal de YouTube.</div>
+        </div>
+        <div class="field">
+          <label>Mejor video de referencia</label>
+          <input name="bestUrl" placeholder="instagram.com/reel/…  ·  tiktok.com/@usuario/video/…  ·  youtube.com/watch?v=…" required>
+          <div class="hint">El video que mejor representa el estilo. Todos los videos elegidos se van a parecer a este.</div>
+        </div>
+      </fieldset>
+      <fieldset id="fsLocal" class="fs" hidden disabled>
+        <div class="field">
+          <label>Material</label>
+          <div class="seg" id="modeSeg">
+            <label><input type="radio" name="mode" value="folder" checked><span><b>Carpeta de la Mac</b>Lee los videos donde están, sin copiarlos</span></label>
+            <label><input type="radio" name="mode" value="upload"><span><b>Subir archivos</b>Arrastra los videos (se guardan en el proyecto)</span></label>
+          </div>
+        </div>
+        <div class="field" id="folderField">
+          <label>Carpeta con los videos de referencia</label>
+          <div class="inrow"><input name="localDir" placeholder="/Users/tú/Videos/MIS REFERENCIAS"><button class="btn btn-sm" type="button" id="pickFolder">Elegir carpeta…</button></div>
+          <div class="hint" id="folderInfo">Elige la carpeta en Finder o pega la ruta. Los PDF y textos de la carpeta (guiones, propuestas) también se leen como contexto.</div>
+        </div>
+        <div class="field" id="uploadField" hidden>
+          <label>Videos de referencia</label>
+          <div class="drop" id="drop"><input type="file" id="fileIn" multiple accept="video/*,.pdf,.txt,.md,.docx,.rtf" hidden>
+            <b>Arrastra aquí los videos (y si quieres, guiones o PDFs)</b><span>o <a href="#" id="pickFiles">elígelos en la Mac</a> · mp4, mov, m4v…</span></div>
+          <div id="fileList" class="filelist"></div>
+        </div>
+        <div class="field" id="bestField" hidden>
+          <label>Mejor video <span class="muted">(opcional)</span></label>
+          <select name="bestFile"><option value="">Que Claude lo elija</option></select>
+          <div class="hint">El que mejor representa el estilo. Se usa para comparar y para “Probar la skill”.</div>
+        </div>
+      </fieldset>
       <div class="field">
         <label>Formato</label>
         <div class="seg" id="fmtSeg">
           <label><input type="radio" name="format" value="short" checked><span><b>Vertical</b>Reels, TikToks, Shorts</span></label>
           <label><input type="radio" name="format" value="long"><span><b>Largo horizontal</b>Videos de YouTube (vlogs, lifestyle)</span></label>
         </div>
-        <div class="hint">Se elige solo según el link del mejor video; puedes cambiarlo.</div>
+        <div class="hint" id="fmtHint">Se elige solo según el link del mejor video; puedes cambiarlo.</div>
       </div>
       <div class="row2">
-        <div class="field">
+        <div class="field" id="creatorNameField">
           <label>Nombre del creador <span class="muted">(opcional)</span></label>
           <input name="creatorName" placeholder="JOSEPH">
           <div class="hint">La carpeta se va a llamar “[nombre] References”.</div>
         </div>
         <div class="field">
-          <label>Nombre del estilo <span class="muted">(opcional)</span></label>
+          <label id="styleLabel">Nombre del estilo <span class="muted">(opcional)</span></label>
           <input name="styleName" placeholder="IG VIRAL">
           <div class="hint">Es el nombre del jam en FigJam y de la skill.</div>
         </div>
@@ -156,21 +225,87 @@ function renderNew() {
         <span class="err" id="formErr"></span>
       </div>
     </form>`;
-  $("#newForm").bestUrl.addEventListener("input", (e) => { $(`#fmtSeg input[value=${guessFormat(e.target.value)}]`).checked = true; });
-  $("#newForm").onsubmit = async (e) => {
+  const form = $("#newForm");
+  const isLocal = () => form.source.value === "local";
+  const mode = () => form.mode?.value || "folder";
+  const sync = () => {
+    const local = isLocal();
+    $("#fsSocial").hidden = $("#fsSocial").disabled = local;
+    $("#fsLocal").hidden = $("#fsLocal").disabled = !local;
+    $("#folderField").hidden = mode() !== "folder";
+    $("#uploadField").hidden = mode() !== "upload";
+    $("#bestField").hidden = !(local && mode() === "folder" && newState.folder?.videos.length);
+    $("#creatorNameField").hidden = local;
+    $("#styleLabel").innerHTML = local ? "Nombre del estilo" : `Nombre del estilo <span class="muted">(opcional)</span>`;
+    form.styleName.placeholder = local ? "XIAOMI" : "IG VIRAL";
+    form.styleName.required = local;
+    $("#fmtHint").textContent = local ? "Vertical si tus videos son 9:16; largo horizontal si son 16:9." : "Se elige solo según el link del mejor video; puedes cambiarlo.";
+  };
+  form.addEventListener("change", (e) => { if (["source", "mode"].includes(e.target.name)) sync(); });
+  form.bestUrl.addEventListener("input", (e) => { $(`#fmtSeg input[value=${guessFormat(e.target.value)}]`).checked = true; });
+
+  const showFolder = (r) => {
+    newState.folder = r;
+    form.localDir.value = r.dir;
+    const v = r.videos.length, d = r.docs.length;
+    const total = r.videos.reduce((a, x) => a + x.size, 0);
+    $("#folderInfo").innerHTML = v ? `<b>${v} videos</b> (${fmtSize(total)})${d ? ` · ${d} documentos de contexto: ${r.docs.slice(0, 4).map((x) => esc(x.name)).join(", ")}${d > 4 ? "…" : ""}` : ""}`
+      : `<span class="err">Esa carpeta no tiene videos.</span>`;
+    form.bestFile.innerHTML = `<option value="">Que Claude lo elija</option>` + r.videos.map((x) => `<option value="${esc(x.path)}">${esc(x.name)}</option>`).join("");
+    if (!form.styleName.value) {
+      const guess = r.dir.split("/").pop().replace(/\b(references?|referencias?|refs?)\b/gi, "").trim();
+      if (guess) form.styleName.value = guess.toUpperCase();
+    }
+    sync();
+  };
+  $("#pickFolder").onclick = async () => {
+    $("#folderInfo").textContent = "Elige la carpeta en la ventana de Finder…";
+    try { const r = await post("/api/local/pick"); if (!r.cancelled) showFolder(r); else sync(), ($("#folderInfo").textContent = "Elige la carpeta en Finder o pega la ruta."); }
+    catch (err) { $("#folderInfo").innerHTML = `<span class="err">${esc(err.message)}</span>`; }
+  };
+  form.localDir.addEventListener("change", async () => {
+    if (!form.localDir.value.trim()) return;
+    try { showFolder(await api(`/api/local/list?dir=${enc(form.localDir.value)}`)); }
+    catch (err) { newState.folder = null; $("#folderInfo").innerHTML = `<span class="err">${esc(err.message)}</span>`; sync(); }
+  });
+
+  const listFiles = (prog = []) => {
+    $("#fileList").innerHTML = newState.files.map((f, i) => `<div class="frow"><span>${esc(f.name)}</span><span class="stat">${fmtSize(f.size)}${prog[i] != null ? ` · ${Math.round(prog[i] * 100)}%` : ""}</span>${prog.length ? "" : `<button type="button" class="btn btn-sm btn-ghost" data-rmfile="${i}">×</button>`}</div>`).join("");
+    $("#fileList").querySelectorAll("[data-rmfile]").forEach((b) => (b.onclick = () => { newState.files.splice(Number(b.dataset.rmfile), 1); listFiles(); }));
+  };
+  const add = (files) => { newState.files.push(...[...files].filter((f) => /\.(mp4|mov|m4v|mkv|webm|avi|pdf|txt|md|docx?|rtf)$/i.test(f.name))); listFiles(); };
+  const drop = $("#drop"), input = $("#fileIn");
+  $("#pickFiles").onclick = (e) => { e.preventDefault(); input.click(); };
+  input.onchange = () => add(input.files);
+  drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
+  drop.ondragleave = () => drop.classList.remove("over");
+  drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); add(e.dataTransfer.files); };
+
+  form.onsubmit = async (e) => {
     e.preventDefault();
-    const btn = e.target.querySelector("button");
-    btn.disabled = true;
+    const btn = form.querySelector("button[type=submit]");
+    btn.disabled = true; $("#formErr").textContent = "";
     try {
-      const { slug } = await post("/api/projects", Object.fromEntries(new FormData(e.target)));
+      const body = Object.fromEntries(new FormData(form));
+      if (isLocal() && mode() === "upload" && !newState.files.some((f) => /\.(mp4|mov|m4v|mkv|webm|avi)$/i.test(f.name))) throw new Error("Agrega al menos un video.");
+      const { slug } = await post("/api/projects", body);
+      if (isLocal() && mode() === "upload") {
+        const prog = newState.files.map(() => 0);
+        for (let i = 0; i < newState.files.length; i++) {
+          await uploadFile(slug, newState.files[i], (x) => { prog[i] = x; listFiles(prog); });
+          prog[i] = 1; listFiles(prog);
+        }
+        await post(`/api/projects/${enc(slug)}/material-done`);
+      }
       location.hash = `#/p/${enc(slug)}`;
     } catch (err) { $("#formErr").textContent = err.message; btn.disabled = false; }
   };
+  sync();
 }
 
 // ---------- project ----------
 function groupStatus(p, g) {
-  if (!g.steps.length) return "done";
+  if (!g.steps.length) return p.material && !p.material.ready ? "waiting_user" : "done";
   const st = g.steps.map((id) => p.steps.find((s) => s.id === id).status);
   if (st.includes("error")) return "error";
   if (st.every((s) => s === "done")) return "done";
@@ -190,11 +325,29 @@ function stepCard(p, s) {
       <textarea id="pasteLinks" rows="5" placeholder="https://www.instagram.com/reel/…"></textarea>
       <div class="btnrow" style="margin-top:8px"><button class="btn btn-dark btn-sm" data-paste-links>Usar estos links</button></div>
     </div>${copyBtn(s.prompt, "Copiar", "btn btn-dark btn-sm")}</div>`;
-  if (s.status === "waiting_ai") return `<div class="card action ai"><div>
+  if (s.status === "waiting_ai") {
+    const a = state.auto;
+    const autoOn = a?.enabled && a?.claude && AUTO_STEPS.has(s.id);
+    const note = s.autoFailed
+      ? `<p class="muted" style="margin:6px 0 0;color:var(--red)">Claude automático no terminó este paso (${esc(s.autoFailed)}). Reintenta o pega el prompt a mano.</p><div class="log" data-log="${s.id}.claude">Cargando log…</div>`
+      : autoOn ? `<p class="muted" style="margin:6px 0 0">${a.running ? `Claude automático está en otro paso (${esc(a.running.label)}); sigue este después.` : "Claude automático lo empieza en unos segundos."} También puedes pegarlo a mano:</p>`
+      : `<p class="muted" style="margin:6px 0 0">${esc(helpFor(p, s.id))} Pega esto en Claude Code (en este proyecto):</p>`;
+    return `<div class="card action ai"><div>
       <div class="label" style="color:#8A5A0E">Turno de Claude · ${esc(s.label)}</div>
-      <h2>${esc(s.label)}</h2>
-      <p class="muted" style="margin:6px 0 0">${esc(STEP_HELP[s.id])} Pega esto en Claude Code (en este proyecto):</p>
-      <div class="prompt">${esc(s.prompt)}</div></div>${copyBtn(s.prompt, "Copiar", "btn btn-dark btn-sm")}</div>`;
+      <h2>${esc(s.label)}</h2>${note}
+      <div class="prompt">${esc(s.prompt)}</div></div><div class="btnrow">${s.autoFailed && a?.enabled ? `<button class="btn btn-sm" data-auto-retry="${s.id}">Reintentar con Claude</button>` : ""}${copyBtn(s.prompt, "Copiar", "btn btn-dark btn-sm")}</div></div>`;
+  }
+  if (s.status === "waiting_user" && s.id === "scan" && p.material) {
+    const m = p.material.files;
+    return `<div class="card action ai"><div style="min-width:0">
+      <div class="label" style="color:#8A5A0E">Tu turno · Material</div>
+      <h2>Sube los videos de referencia</h2>
+      <p class="muted" style="margin:6px 0 10px">Cuando estén todos, dale “Listo, empezar”: la app lee el material y sigue sola.</p>
+      <div class="drop" id="pDrop"><input type="file" id="pFileIn" multiple accept="video/*,.pdf,.txt,.md,.docx,.rtf" hidden>
+        <b>Arrastra aquí los videos</b><span>o <a href="#" id="pPick">elígelos en la Mac</a></span></div>
+      <div class="filelist" id="pFiles">${[...m.videos, ...m.docs].map((f) => `<div class="frow"><span>${esc(f.name)}</span><span class="stat">${fmtSize(f.size)}</span><button class="btn btn-sm btn-ghost" data-mat-rm="${esc(f.name)}">×</button></div>`).join("")}</div>
+    </div><button class="btn btn-dark btn-sm" data-mat-done ${m.videos.length ? "" : "disabled"}>Listo, empezar</button></div>`;
+  }
   if (s.status === "waiting_user" && s.id === "select") return `<div class="card action ai"><div>
       <div class="label" style="color:#8A5A0E">Tu turno · Revisar selección</div>
       <h2>Revisa los ${p.selection?.selected?.length || 0} videos que eligió Claude</h2>
@@ -213,11 +366,12 @@ function stepCard(p, s) {
       <h2>Algo falló en “${esc(s.label)}”</h2>
       <div class="log" data-log="${s.id}">Cargando log…</div></div>
       <button class="btn btn-sm" data-run="${s.id}">Reintentar</button></div>`;
+  const isAi = s.kind === "ai";
   return `<div class="card action"><div>
-      <div class="label">Corriendo · ${esc(s.label)}</div>
+      <div class="label">${isAi ? "Claude trabajando" : "Corriendo"} · ${esc(s.label)}</div>
       <h2>${esc(s.label)}…</h2>
-      <p class="muted" style="margin:6px 0 0">${esc(STEP_HELP[s.id])}</p>
-      <div class="log" data-log="${s.id}">Cargando log…</div></div><div></div></div>`;
+      <p class="muted" style="margin:6px 0 0">${esc(helpFor(p, s.id))}${isAi ? " Claude automático lo está haciendo solo; puede tardar varios minutos." : ""}</p>
+      <div class="log" data-log="${s.id}${isAi ? ".claude" : ""}">Cargando log…</div></div><div></div></div>`;
 }
 
 function actionCards(p) {
@@ -253,7 +407,8 @@ function tabVideos(p) {
         ${p.selection?.summary ? `<p class="muted">${md(p.selection.summary)}</p>` : ""}
       </div>
     </div>` : "";
-  if (!c) return best + `<div class="empty">Escaneando el perfil del creador…</div>`;
+  const local = p.source === "local";
+  if (!c) return best + `<div class="empty">${local ? "Leyendo el material…" : "Escaneando el perfil del creador…"}</div>`;
   let items = c.items;
   if (state.onlySel && selIds.size && !reviewing) items = items.filter((x) => selIds.has(x.id));
   const cards = items.map((x) => {
@@ -265,8 +420,8 @@ function tabVideos(p) {
       <div class="meta">
         <div class="top">
           ${reviewing ? `<span class="check ${on ? "on" : ""}">${on ? "✓ Elegido" : "Agregar"}</span>` : s ? `<span class="badge">Elegido · ${String(s.n).padStart(2, "0")}</span>` : `<span class="stat">${esc(x.id)}</span>`}
-          <span class="stat">${x.views ? fmtNum(x.views) + " views · " : ""}${x.duration ? fmtT(Math.round(x.duration)) : ""}
-            · <a href="${esc(x.url)}" target="_blank" rel="noopener">abrir</a></span>
+          <span class="stat">${x.views ? fmtNum(x.views) + " views · " : ""}${x.duration ? fmtT(Math.round(x.duration)) : ""}${x.width ? ` · ${x.width}×${x.height}` : ""}
+            · <a href="${x.local ? `/api/projects/${enc(p.slug)}/source/${enc(x.id)}` : esc(x.url)}" target="_blank" rel="noopener">abrir</a></span>
         </div>
         ${why ? `<div class="why ${s ? "" : "no"}">${esc(why)}</div>` : ""}
         <div class="cap">${esc(x.caption)}</div>
@@ -277,7 +432,7 @@ function tabVideos(p) {
       <button class="btn btn-dark btn-sm" data-sel-confirm ${state.selDraft.size ? "" : "disabled"}>Confirmar y descargar</button></div></div>` : "";
   return best + reviewBar + `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:12px;flex-wrap:wrap">
-      <div><h2>${c.items.length} videos del perfil</h2><div class="muted">${reviewing ? "Toca una tarjeta para agregarla o quitarla" : selIds.size ? `${selIds.size} elegidos con el mismo estilo` : "Esperando la selección"}</div></div>
+      <div><h2>${c.items.length} videos ${local ? "del material" : "del perfil"}</h2>${local && c.docs?.length ? `<div class="muted">Contexto: ${c.docs.map((d) => esc(d.name)).join(" · ")}</div>` : ""}<div class="muted">${reviewing ? "Toca una tarjeta para agregarla o quitarla" : selIds.size ? `${selIds.size} elegidos con el mismo estilo` : "Esperando la selección"}</div></div>
       ${selIds.size && !reviewing ? `<label class="chip"><input type="checkbox" id="onlySel" ${state.onlySel ? "checked" : ""}> Solo elegidos</label>` : ""}
     </div>
     <div class="grid g-cands">${cards}</div>`;
@@ -311,13 +466,13 @@ function tabRefs(p) {
   const title = esc(p.referencesDir || p.creator.name + " References");
   if (!r) return `<h2>${title}</h2><div class="empty" style="margin-top:14px">Los videos elegidos se descargan aquí.</div>`;
   return pacingBlock(p) + `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-      <div><h2>${title}</h2><div class="muted">${r.videos.length} videos · ${r.stream ? "por streaming, sin descargar (solo links)" : `skill-creator/projects/${esc(p.slug)}/${title}/`}</div></div>
+      <div><h2>${title}</h2><div class="muted">${r.videos.length} videos · ${r.stream ? "por streaming, sin descargar (solo links)" : `skill-creator/projects/${esc(p.slug)}/${title}/`}${r.local ? " · copias 1080p, los originales siguen en tu carpeta" : ""}</div></div>
       <a class="btn btn-sm" href="${fileUrl(p.slug, p.referencesDir + "/fuentes.txt")}" target="_blank">fuentes.txt</a></div>
     <div class="grid g-vids">${r.videos.map((v) => `
       <div class="vid">${v.file ? `<video src="${fileUrl(p.slug, v.file)}" controls preload="metadata" playsinline></video>`
         : ytId(v.url) ? `<iframe src="https://www.youtube-nocookie.com/embed/${ytId(v.url)}" loading="lazy" allowfullscreen title="${esc(v.title || "")}"></iframe>`
         : `<a href="${esc(v.url)}" target="_blank" rel="noopener"><img src="${fileUrl(p.slug, `thumbs/${v.id}.jpg`)}" alt=""></a>`}
-        <div class="meta"><b>${String(v.n).padStart(2, "0")}</b><span class="stat">${fmtT(Math.round(v.duration))} · <a href="${esc(v.url)}" target="_blank" rel="noopener">link</a></span></div></div>`).join("")}</div>`;
+        <div class="meta"><b>${String(v.n).padStart(2, "0")}</b><span class="stat">${fmtT(Math.round(v.duration))} · ${v.source ? esc(v.title || v.source.split("/").pop()) : `<a href="${esc(v.url)}" target="_blank" rel="noopener">link</a>`}</span></div></div>`).join("")}</div>`;
 }
 
 const catsOf = (p) => (p.categoryList || []).map((c) => ({ ...c, id: String(c.id).padStart(2, "0") }));
@@ -413,7 +568,7 @@ function renderProject(p) {
   const nShots = (p.shots?.shots || []).filter((s) => s.file && !s.deleted).length;
   const nCats = catsOf(p).filter((c) => c.makeup).length;
   const tabs = [
-    ["videos", "Videos del perfil", p.candidates?.items.length],
+    ["videos", p.source === "local" ? "Material" : "Videos del perfil", p.candidates?.items.length],
     ["refs", p.referencesDir || `${p.creator.name} References`, p.references?.videos.length],
     ["shots", "Screenshots", nShots || null],
     ["cats", "Categorías", nCats || null],
@@ -425,23 +580,45 @@ function renderProject(p) {
   main.innerHTML = doctorBanner() + `
     <div class="phead">
       <div>
-        <div class="label">${esc(PLATFORM[p.creator.platform] || "")} · ${esc(FORMAT[p.format || "short"])} · @${esc(p.creator.handle)}</div>
+        <div class="label">${esc(PLATFORM[p.creator.platform] || "")} · ${esc(FORMAT[p.format || "short"])}${p.source === "local" ? "" : ` · @${esc(p.creator.handle)}`}</div>
         <h1>${esc(p.styleName)}</h1>
         <div class="links">
-          <a class="chip" href="${esc(p.creator.url)}" target="_blank" rel="noopener">Perfil de ${esc(p.creator.name)} ↗</a>
-          <a class="chip" href="${esc(p.bestUrl)}" target="_blank" rel="noopener">Mejor video de referencia ↗</a>
+          ${p.source === "local" ? `<span class="chip" title="${esc(p.material?.dir || "")}">${esc(p.creator.url ? p.creator.url.split("/").pop() : "Material subido")} · ${p.material?.files.videos.length || 0} videos</span>
+          ${p.hasBest ? `<a class="chip" href="${fileUrl(p.slug, "reference/best.mp4")}" target="_blank">Mejor video ↗</a>` : ""}`
+          : `<a class="chip" href="${esc(p.creator.url)}" target="_blank" rel="noopener">Perfil de ${esc(p.creator.name)} ↗</a>
+          <a class="chip" href="${esc(p.bestUrl)}" target="_blank" rel="noopener">Mejor video de referencia ↗</a>`}
           ${p.structure ? `<a class="chip chip-grad" href="#/scripts/new?style=${enc(p.slug)}">Crear guion con este estilo →</a>` : ""}
         </div>
       </div>
     </div>
     <div class="stepper">${GROUPS.map((g) => {
       const st = groupStatus(p, g);
-      return `<div class="step s-${st}"><div class="n">${g.n}</div><div class="t">${g.t === "References" ? esc(p.referencesDir || p.creator.name + " References") : g.t}</div><span class="pill">${STATUS_TXT[st]}</span></div>`;
+      return `<div class="step s-${st}"><div class="n">${g.n}</div><div class="t">${g.t === "References" ? esc(p.referencesDir || p.creator.name + " References") : g.n === "01" && p.source === "local" ? "Material" : g.n === "02" && p.source === "local" ? "Elegir videos" : g.t}</div><span class="pill">${STATUS_TXT[st]}</span></div>`;
     }).join("")}</div>
     ${actionCards(p)}
     <div class="tabs">${tabs.map(([id, t, n]) => `<button class="tab ${state.tab === id ? "on" : ""}" data-tab="${id}">${esc(t)}${n ? `<span class="count">${n}</span>` : ""}</button>`).join("")}</div>
     <div id="tabBody">${body}</div>`;
   refreshLogs();
+  bindMaterialDrop(p);
+}
+
+// upload projects: files dropped on the material card go to projects/<slug>/material/
+function bindMaterialDrop(p) {
+  const drop = $("#pDrop");
+  if (!drop) return;
+  const input = $("#pFileIn");
+  const send = async (files) => {
+    const list = [...files].filter((f) => /\.(mp4|mov|m4v|mkv|webm|avi|pdf|txt|md|docx?|rtf)$/i.test(f.name));
+    for (let i = 0; i < list.length; i++) {
+      await uploadFile(p.slug, list[i], (x) => toast(`Subiendo ${i + 1}/${list.length} · ${list[i].name} · ${Math.round(x * 100)}%`)).catch((err) => toast(err.message));
+    }
+    toast(`${list.length} archivos subidos.`); poll(true);
+  };
+  $("#pPick").onclick = (e) => { e.preventDefault(); input.click(); };
+  input.onchange = () => send(input.files);
+  drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
+  drop.ondragleave = () => drop.classList.remove("over");
+  drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); send(e.dataTransfer.files); };
 }
 
 async function refreshLogs() {
@@ -586,7 +763,7 @@ function renderScript(sc) {
   const head = `<div class="phead"><div>
       <div class="label">SCRIPT CREATOR · ${esc(r.styleName)} · ${esc(FORMAT[r.format] || "")} · ${esc(r.duration || "")}</div>
       <h1>${esc(sc.script?.title || r.topic)}</h1>
-      <div class="links"><a class="chip" href="#/p/${enc(r.style)}">Estilo ${esc(r.styleName)} →</a>${r.brand ? `<span class="chip">Marca: ${esc(r.brand)}</span>` : ""}</div>
+      <div class="links"><a class="chip" href="${String(r.style).startsWith("skill:") ? "#/library" : `#/p/${enc(r.style)}`}">Estilo ${esc(r.styleName)} →</a>${r.brand ? `<span class="chip">Marca: ${esc(r.brand)}</span>` : ""}</div>
     </div></div>`;
   const wait = sc.status === "waiting_ai" ? `<div class="card action ai"><div>
       <div class="label" style="color:#8A5A0E">Turno de Claude · ${sc.revision ? "Revisar guion" : "Escribir guion"}</div>
@@ -623,11 +800,21 @@ function renderScript(sc) {
 // ---------- events ----------
 document.addEventListener("click", async (e) => {
   if (e.target.closest("select")) return;
-  const t = e.target.closest("[data-tab],[data-copy],[data-run],[data-del],[data-pick],[data-sel-confirm],[data-sel-reset],[data-hook],[data-zoom],[data-doctor],[data-paste-links]");
+  const t = e.target.closest("[data-tab],[data-copy],[data-run],[data-del],[data-pick],[data-sel-confirm],[data-sel-reset],[data-hook],[data-zoom],[data-doctor],[data-paste-links],[data-auto-retry],[data-mat-done],[data-mat-rm]");
   if (!t) return;
   const slug = state.project?.slug;
   try {
-    if ("doctor" in t.dataset) {
+    if ("matDone" in t.dataset) {
+      t.disabled = true;
+      await post(`/api/projects/${enc(slug)}/material-done`);
+      toast("Leyendo el material…"); poll(true);
+    } else if (t.dataset.matRm) {
+      state.project = await post(`/api/projects/${enc(slug)}/material-remove`, { name: t.dataset.matRm });
+      state.sig = ""; renderProject(state.project);
+    } else if (t.dataset.autoRetry) {
+      await post(`/api/projects/${enc(slug)}/auto-retry/${t.dataset.autoRetry}`);
+      toast("Claude lo vuelve a intentar en unos segundos."); poll(true);
+    } else if ("doctor" in t.dataset) {
       state.doctor = await api("/api/doctor?refresh=1");
       toast(state.doctor.ok ? "Todo instalado." : "Todavía falta algo.");
       state.sig = ""; route();
@@ -666,6 +853,13 @@ document.addEventListener("click", async (e) => {
   } catch (err) { toast(err.message); }
 });
 document.addEventListener("change", async (e) => {
+  if ("autoToggle" in e.target.dataset) {
+    state.auto = await post("/api/auto", { enabled: e.target.checked });
+    $("#autoBox").innerHTML = autoBox();
+    toast(state.auto.enabled ? "Claude automático encendido." : "Claude automático apagado.");
+    state.sig = ""; poll(true);
+    return;
+  }
   if (e.target.id === "onlySel") { state.onlySel = e.target.checked; renderProject(state.project); }
   if (e.target.dataset.move && e.target.value) {
     let body = { file: e.target.dataset.move, category: e.target.value };
@@ -705,6 +899,7 @@ function route() {
   state.route = location.hash || "#/";
   state.sig = ""; state.project = null; state.script = null; state.selDraft = null;
   const r = state.route;
+  if (typeof Editor !== "undefined" && Editor.owns(r)) return Editor.route(r);
   if (r.startsWith("#/p/")) { state.tab = "videos"; poll(true); }
   else if (r === "#/scripts") { renderScriptsHome(); renderSidebar(); }
   else if (r.startsWith("#/scripts/new")) { renderScriptNew(); renderSidebar(); }
@@ -714,10 +909,11 @@ function route() {
 window.addEventListener("hashchange", route);
 setInterval(() => {
   const r = state.route;
+  if (typeof Editor !== "undefined" && Editor.owns(r)) return Editor.poll();
   if (r.startsWith("#/p/") || (r.startsWith("#/scripts/") && !r.startsWith("#/scripts/new"))) poll();
   else renderSidebar();
 }, 2500);
 Promise.all([loadMe(), api("/api/doctor").then((d) => (state.doctor = d)).catch(() => null)]).then(() => {
   if (state.me?.enabled && !state.me.user) location.href = "/login.html";
-  else route();
+  else { if (!location.hash) location.hash = "#/editor"; route(); }
 });

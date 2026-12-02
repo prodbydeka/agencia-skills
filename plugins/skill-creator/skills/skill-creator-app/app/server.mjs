@@ -12,6 +12,7 @@ import os from "node:os";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { createEditor } from "./editor.mjs";
 
 const APP = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(APP, "..");
@@ -44,6 +45,13 @@ function findPython() {
 }
 function readJSONEarly(p) { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch { return null; } }
 const PYTHON = findPython();
+// Apple Silicon: when the app is started from a Finder .app the launch can inherit an Intel (Rosetta)
+// preference, and a universal python then runs as x86_64 and can't load arm64 packages (Pillow).
+// Always run python native.
+const IS_ARM_MAC = process.platform === "darwin" && (() => { try { return execFileSync("/usr/sbin/sysctl", ["-n", "hw.optional.arm64"], { encoding: "utf8" }).trim() === "1"; } catch { return false; } })();
+PYTHON.real = PYTHON.exe;
+PYTHON.pre = IS_ARM_MAC ? ["-arm64", PYTHON.real] : [];
+if (IS_ARM_MAC) { PYTHON.exe = "/usr/bin/arch"; PYTHON.flags = [...PYTHON.pre, ...PYTHON.flags]; }
 const WORKER_ENV = { ...process.env, PATH: TOOL_PATH, SC_NODE: process.execPath };
 
 const exists = (p) => fs.existsSync(p);
@@ -176,15 +184,59 @@ function slugify(s) {
 const jobs = new Map(); // `${slug}:${step}` -> child
 const pdir = (slug) => path.join(PROJECTS, slug);
 
+// <step>.pid survives a server restart: a worker (or Claude) started by a previous server keeps running,
+// so the new server must see it as running instead of starting the same step a second time.
+function pidAlive(file) {
+  const pid = Number(readText(file));
+  if (!pid) return false;
+  try { process.kill(pid, 0); return true; } catch { fs.rmSync(file, { force: true }); return false; }
+}
+function readText(f) { try { return fs.readFileSync(f, "utf8").trim(); } catch { return ""; } }
+// Material propio (source "local"): the scan waits until the material is in place (folder picked, or uploads done)
+const materialReady = (d) => exists(path.join(d, "material.done"));
+function isLocal(d) { return readJSON(path.join(d, "project.json"))?.source === "local"; }
 function stepStatus(slug, step) {
   const d = pdir(slug);
   if (jobs.has(`${slug}:${step.id}`)) return "running";
+  if (step.id === "scan" && isLocal(d) && !materialReady(d) && !exists(path.join(d, step.out))) return "waiting_user";
+  if (pidAlive(path.join(d, `${step.id}.pid`))) return "running";
   if (exists(path.join(d, step.out))) return step.review && step.review(d) ? "waiting_user" : "done";
   if (exists(path.join(d, `${step.id}.needs_claude`))) return "waiting_ai";
   if (exists(path.join(d, `${step.id}.error`))) return "error";
   const ready = step.needs.every((n) => stepStatus(slug, STEPS.find((s) => s.id === n)) === "done");
   if (!ready) return "blocked";
   return step.kind === "auto" ? "ready" : step.kind === "ai" ? "waiting_ai" : "waiting_user";
+}
+
+const VIDEO_RE = /\.(mp4|mov|m4v|mkv|webm|avi|mxf)$/i;
+const DOC_RE = /\.(pdf|txt|md|rtf|docx?|pages|json|srt)$/i;
+const localDirOf = (d, proj) => (proj.localDir && path.isAbsolute(proj.localDir) ? proj.localDir : path.join(d, proj.localDir || "material"));
+const expandHome = (p) => String(p || "").trim().replace(/^~(?=\/|$)/, HOME).replace(/^file:\/\//, "");
+// videos and docs in a folder (recursive, hidden files skipped), for the new-project form and the material card
+function localList(dir) {
+  const videos = [], docs = [];
+  const walk = (d, depth) => {
+    let ents = [];
+    try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
+    for (const e of ents) {
+      if (e.name.startsWith(".")) continue;
+      const p = path.join(d, e.name);
+      if (e.isDirectory() && depth < 3) walk(p, depth + 1);
+      else if (e.isFile()) {
+        const row = { name: path.relative(dir, p), path: p, size: fs.statSync(p).size };
+        if (VIDEO_RE.test(e.name)) videos.push(row); else if (DOC_RE.test(e.name)) docs.push(row);
+      }
+    }
+  };
+  if (dir && exists(dir)) walk(dir, 0);
+  const byName = (a, b) => a.name.localeCompare(b.name, "es", { numeric: true });
+  return { videos: videos.sort(byName), docs: docs.sort(byName) };
+}
+function safeName(dir, name) {
+  const clean = path.basename(String(name)).replace(/[^\w.\- ()áéíóúñÁÉÍÓÚÑ]+/g, "_").slice(0, 120) || "video.mp4";
+  let dest = path.join(dir, clean), i = 2;
+  while (exists(dest)) { const ext = path.extname(clean); dest = path.join(dir, `${path.basename(clean, ext)} (${i++})${ext}`); }
+  return dest;
 }
 
 function projectView(slug) {
@@ -195,6 +247,7 @@ function projectView(slug) {
     id: s.id, kind: s.kind, label: s.label, status: stepStatus(slug, s),
     review: s.review && exists(path.join(d, s.out)) ? s.review(d) : null,
     prompt: AI_PROMPT[s.id] ? `Corre SKILL CREATOR, paso "${AI_PROMPT[s.id]}", proyecto ${slug}` : null,
+    autoFailed: exists(path.join(d, `${s.id}.auto_failed`)) ? fs.readFileSync(path.join(d, `${s.id}.auto_failed`), "utf8") : null,
   }));
   const shots = readJSON(path.join(d, "shots.json"));
   const categories = readJSON(path.join(d, "categories.json"));
@@ -216,6 +269,7 @@ function projectView(slug) {
     skill: readJSON(path.join(d, "skill.json")),
     figma: readJSON(path.join(d, "figma.json")),
     hasBest: exists(path.join(d, "reference", "best.mp4")),
+    material: proj.source === "local" ? { ready: materialReady(d), dir: localDirOf(d, proj), files: localList(localDirOf(d, proj)) } : null,
     hasBestStrip: exists(path.join(d, "reference", "best_strip.jpg")),
   };
 }
@@ -224,7 +278,7 @@ function listProjects() {
   return fs.readdirSync(PROJECTS).filter((s) => exists(path.join(pdir(s), "project.json"))).map((slug) => {
     const v = projectView(slug);
     const done = v.steps.filter((s) => s.status === "done").length;
-    return { slug, creatorName: v.creator.name, styleName: v.styleName, platform: v.creator.platform, format: v.format || "short",
+    return { slug, creatorName: v.creator.name, styleName: v.styleName, platform: v.creator.platform, source: v.source || "social", format: v.format || "short",
       createdAt: v.createdAt, progress: done / v.steps.length, hasStructure: Boolean(v.structure),
       current: v.steps.find((s) => s.status !== "done") || null };
   }).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
@@ -248,8 +302,11 @@ function runStep(slug, stepId) {
     cwd: APP, stdio: ["ignore", out, out], env: WORKER_ENV,
   });
   jobs.set(key, child);
+  const pidFile = path.join(d, `${stepId}.pid`);
+  fs.writeFileSync(pidFile, String(child.pid));
   child.on("exit", (code) => {
     jobs.delete(key);
+    fs.rmSync(pidFile, { force: true });
     fs.closeSync(out);
     // exit 3 = the worker can't do it alone (e.g. Instagram blocks anonymous profile listing): Claude's turn
     if (code === 3) fs.writeFileSync(path.join(d, `${stepId}.needs_claude`), new Date().toISOString());
@@ -288,12 +345,103 @@ let doctorCache = null;
 function doctor(refresh) {
   if (doctorCache && !refresh) return Promise.resolve(doctorCache);
   return new Promise((resolve) => {
-    execFile(PYTHON.exe, [path.join(APP, "py", "sc.py"), "doctor"], { env: WORKER_ENV, cwd: APP }, (err, stdout) => {
+    execFile(PYTHON.exe, [...PYTHON.pre, path.join(APP, "py", "sc.py"), "doctor"], { env: WORKER_ENV, cwd: APP }, (err, stdout) => {
       try { doctorCache = JSON.parse(stdout); } catch { doctorCache = { ok: false, checks: [{ key: "python", label: "Python 3.9+", ok: false, detail: String(err?.message || "no corre"), fix: "Instala Python 3.12 desde python.org", neededFor: "todo" }] }; }
       resolve(doctorCache);
     });
   });
 }
+// ---------- auto-Claude: the app hands AI steps to Claude Code by itself ----------
+// Off by default; the toggle lives in .data/settings.json. Needs the `claude` CLI (signed in once in the
+// Terminal). One Claude job at a time; a job that ends without writing its output leaves <step>.auto_failed
+// so the app doesn't loop on it (the user retries from the app or pastes the prompt by hand).
+const SETTINGS_PATH = path.join(DATA, "settings.json");
+const settings = () => readJSON(SETTINGS_PATH, {});
+const AUTO_STEPS = new Set(["select", "shots", "describe", "structure", "skill"]); // scan needs a browser
+const CLAUDE_TOOLS = ["Read", "Write", "Edit", "Glob", "Grep", "Skill", "TodoWrite",
+  ...["python3", "ffmpeg", "curl", "ls", "mkdir", "mv", "cp", "cat", "head", "tail", "wc", "du", "find", "node", "npx remotion"]
+    .map((c) => `Bash(${c}:*)`)];
+const AI_MAX_MS = 2 * 3600e3;
+let claudeJob = null; // { key, child, startedAt, label }
+function findClaude() {
+  const cands = [config().claudeBin, path.join(HOME, ".local/bin/claude"), path.join(HOME, ".claude/local/claude"),
+    "/opt/homebrew/bin/claude", "/usr/local/bin/claude"].filter(Boolean);
+  for (const c of cands) if (exists(c)) return c;
+  try { return execFileSync("/usr/bin/which", ["claude"], { env: { ...process.env, PATH: TOOL_PATH }, encoding: "utf8" }).trim() || null; } catch { return null; }
+}
+function autoState() {
+  return { enabled: Boolean(settings().autoClaude), claude: findClaude(),
+    running: claudeJob ? { key: claudeJob.key, label: claudeJob.label, startedAt: claudeJob.startedAt } : orphanClaude() };
+}
+function launchClaude(key, label, prompt, cwdLogDir, failFile, outFile) {
+  const bin = findClaude();
+  if (!bin || claudeJob) return false;
+  fs.mkdirSync(cwdLogDir, { recursive: true });
+  const logPath = path.join(cwdLogDir, `${key.split(":").pop()}.claude.log`);
+  const out = fs.openSync(logPath, "w");
+  const full = `${prompt}\n\n(Ejecución automática lanzada por la app SKILL CREATOR, sin nadie mirando: la app ya está corriendo en ` +
+    `http://localhost:${PORT}, no la arranques ni abras navegador. No hagas preguntas: decide tú con el criterio de la skill. ` +
+    `Escribe los archivos de forma atómica como dice la skill.)`;
+  const child = spawn(bin, ["-p", full, "--permission-mode", "acceptEdits", "--allowedTools", ...CLAUDE_TOOLS],
+    { cwd: ROOT, stdio: ["ignore", out, out], env: { ...process.env, PATH: TOOL_PATH } });
+  const timer = setTimeout(() => child.kill("SIGTERM"), AI_MAX_MS);
+  claudeJob = { key, child, startedAt: new Date().toISOString(), label };
+  jobs.set(key, child);
+  const pidFile = failFile.replace(/auto_failed$/, "pid");
+  fs.writeFileSync(pidFile, String(child.pid));
+  writeJSON(path.join(DATA, "claude-job.json"), { key, label, pid: child.pid, startedAt: claudeJob.startedAt });
+  child.on("exit", (code) => {
+    clearTimeout(timer);
+    fs.rmSync(pidFile, { force: true });
+    fs.rmSync(path.join(DATA, "claude-job.json"), { force: true });
+    fs.closeSync(out);
+    jobs.delete(key);
+    claudeJob = null;
+    if (!exists(outFile())) fs.writeFileSync(failFile, `exit ${code} · ${new Date().toISOString()} · log: ${path.relative(APP, logPath)}`);
+  });
+  return true;
+}
+function orphanClaude() {
+  // a Claude job started before a server restart: keep waiting for it, never start a second one
+  const j = readJSON(path.join(DATA, "claude-job.json"));
+  if (!j) return null;
+  try { process.kill(j.pid, 0); return j; } catch { fs.rmSync(path.join(DATA, "claude-job.json"), { force: true }); return null; }
+}
+function autoTick() {
+  if (!settings().autoClaude || claudeJob || orphanClaude() || !findClaude()) return;
+  for (const { slug, styleName } of listProjects()) {
+    const d = pdir(slug);
+    for (const s of STEPS) {
+      if (!AUTO_STEPS.has(s.id) || exists(path.join(d, `${s.id}.auto_failed`))) continue;
+      if (stepStatus(slug, s) !== "waiting_ai") continue;
+      const prompt = `Corre SKILL CREATOR, paso "${AI_PROMPT[s.id]}", proyecto ${slug}`;
+      if (launchClaude(`${slug}:${s.id}`, `${styleName}: ${s.label}`, prompt, path.join(d, "logs"),
+        path.join(d, `${s.id}.auto_failed`), () => path.join(d, s.out))) {
+        notify("SKILL CREATOR · Claude trabajando", `${styleName}: ${s.label}`);
+      }
+      return;
+    }
+  }
+  const ej = editor.nextAiJob();
+  if (ej) {
+    if (launchClaude(ej.key, ej.label, ej.prompt, ej.logDir, ej.failFile, ej.outFile)) notify("EDITOR · Claude trabajando", ej.label);
+    return;
+  }
+  for (const sc of listScripts()) {
+    if (sc.status !== "waiting_ai") continue;
+    const d = sdir(sc.id);
+    if (exists(path.join(d, "auto_failed"))) continue;
+    const revising = exists(path.join(d, "revision.json"));
+    const prompt = revising ? `Corre SCRIPT CREATOR, revisar guion ${sc.id}` : `Corre SCRIPT CREATOR, guion ${sc.id}`;
+    // done = revision.json gone (revisions) or script.json written (new scripts)
+    const doneMarker = revising ? () => (exists(path.join(d, "revision.json")) ? path.join(d, "__pending__") : path.join(d, "script.json")) : () => path.join(d, "script.json");
+    if (launchClaude(`script:${sc.id}`, `Guion: ${sc.title}`, prompt, d, path.join(d, "auto_failed"), doneMarker)) {
+      notify("SCRIPT CREATOR · Claude escribiendo", sc.title);
+    }
+    return;
+  }
+}
+
 function listBrands() {
   // brand/<slug>/brand.json in the video project that holds skill-creator/ (optional)
   const dir = path.join(ROOT, "brand");
@@ -303,6 +451,25 @@ function listBrands() {
     return { slug, name: b.name || slug, language: b.language || null, offer: b.offer || null };
   });
 }
+
+// Styles SCRIPT CREATOR can write for: trained projects with a structure, plus installed skills whose
+// references/structure.json exists (skills built by hand, e.g. ig-viral, minimal-viral).
+function scriptStyles() {
+  const fromProjects = listProjects().map((p) => {
+    const sk = readJSON(path.join(pdir(p.slug), "skill.json"));
+    return { slug: p.slug, styleName: p.styleName, creatorName: p.creatorName, format: p.format, ready: p.hasStructure,
+      structurePath: path.relative(ROOT, path.join(pdir(p.slug), "structure.json")), skillPath: sk?.path || null };
+  });
+  const linked = new Set(fromProjects.map((p) => p.skillPath && path.basename(p.skillPath)).filter(Boolean));
+  const fromSkills = editor.library().filter((s) => s.local && !linked.has(s.slug)).map((s) => {
+    const sp = path.join(s.path, "references", "structure.json");
+    return { slug: `skill:${s.slug}`, styleName: s.name, creatorName: "skill", format: s.format === "horizontal" ? "long" : "short",
+      ready: exists(path.join(ROOT, sp)), structurePath: sp, skillPath: s.path };
+  });
+  return [...fromProjects, ...fromSkills].sort((a, b) => Number(b.ready) - Number(a.ready) || a.styleName.localeCompare(b.styleName));
+}
+
+const editor = createEditor({ PORT, APP, ROOT, DATA, PYTHON, WORKER_ENV, jobs, readJSON, writeJSON, exists, slugify, notify, pidAlive, listProjects, listBrands });
 
 // ---------- auto-advance + notifications ----------
 const lastStatus = new Map();
@@ -327,6 +494,8 @@ setInterval(() => {
     lastStatus.set(key, sc.status);
   }
   primed = true;
+  try { editor.tick(); } catch (e) { console.error("editor:", e.message); }
+  try { autoTick(); } catch (e) { console.error("auto-Claude:", e.message); }
 }, 2000);
 
 // ---------- http ----------
@@ -335,7 +504,8 @@ const MIME = {
   ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8",
   ".md": "text/markdown; charset=utf-8", ".txt": "text/plain; charset=utf-8",
   ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
-  ".webp": "image/webp", ".mp4": "video/mp4", ".log": "text/plain; charset=utf-8",
+  ".webp": "image/webp", ".mp4": "video/mp4", ".m4v": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm",
+  ".pdf": "application/pdf", ".log": "text/plain; charset=utf-8",
 };
 function send(res, status, body, type = "application/json; charset=utf-8", headers = {}) {
   res.writeHead(status, { "Content-Type": type, "Cache-Control": "no-store", ...headers });
@@ -373,7 +543,7 @@ http.createServer(async (req, res) => {
   // CORS for the FigJam plugin (null origin). It authenticates with X-SC-Token; cookies are never sent cross-origin.
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Private-Network", "true");
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, PUT, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-SC-Token");
   if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
 
@@ -412,36 +582,62 @@ http.createServer(async (req, res) => {
       }
       return send(res, 404, {});
     }
+    // one-time audio links for Adobe Podcast (no login: the random token is the permission)
+    if (parts[0] === "x" && (await editor.handlePublic(req, res, parts, url, { send, serveFile })) !== false) return;
     if (parts[0] === "brand" && ["logo.jpg", "mark.png"].includes(parts[1])) return serveFile(req, res, path.join(UI, "brand", parts[1]));
     if (parts.length === 1 && PUBLIC.has(parts[0])) return serveFile(req, res, path.join(UI, parts[0]));
 
     // ----- everything else needs a signed-in, allowed user (when Google login is configured) -----
     const user = currentUser(req);
     if (authEnabled() && !user) {
-      if (parts[0] === "api" || parts[0] === "p") return send(res, 401, { error: "Inicia sesión." });
+      if (["api", "p", "e", "pub"].includes(parts[0])) return send(res, 401, { error: "Inicia sesión." });
       res.writeHead(302, { Location: "/login.html" });
       return res.end();
     }
 
+    if (["api", "e", "pub"].includes(parts[0]) && (await editor.handle(req, res, parts, url, { send, readBody, serveFile, inside, user })) !== false) return;
+
     if (parts[0] === "api") {
       // --- styles / brands / scripts ---
-      if (parts[1] === "styles") {
-        return send(res, 200, listProjects().map((p) => ({ slug: p.slug, styleName: p.styleName, creatorName: p.creatorName, format: p.format, ready: p.hasStructure })));
-      }
+      if (parts[1] === "styles") return send(res, 200, scriptStyles());
       if (parts[1] === "brands") return send(res, 200, listBrands());
-      if (parts[1] === "doctor") return send(res, 200, { version: VERSION, python: PYTHON.exe, ...(await doctor(url.searchParams.has("refresh"))) });
+      if (parts[1] === "auto") {
+        if (req.method === "POST") {
+          const b = await readBody(req);
+          writeJSON(SETTINGS_PATH, { ...settings(), autoClaude: Boolean(b.enabled) });
+        }
+        return send(res, 200, autoState());
+      }
+      if (parts[1] === "local" && parts[2] === "list") {
+        // what a folder on this Mac holds (new-project form: "Material propio")
+        const dir = expandHome(url.searchParams.get("dir"));
+        if (!dir || !exists(dir) || !fs.statSync(dir).isDirectory()) return send(res, 400, { error: "No encuentro esa carpeta en esta Mac." });
+        return send(res, 200, { dir, ...localList(dir) });
+      }
+      if (parts[1] === "local" && parts[2] === "pick" && req.method === "POST") {
+        // native Finder folder picker (the server runs on this Mac)
+        if (process.platform !== "darwin") return send(res, 400, { error: "El selector de carpetas solo funciona en Mac. Pega la ruta." });
+        return execFile("osascript", ["-e", 'POSIX path of (choose folder with prompt "Carpeta con los videos de referencia")'], { timeout: 300e3 }, (err, stdout) => {
+          if (err) return send(res, 200, { cancelled: true });
+          const dir = stdout.trim().replace(/\/$/, "");
+          send(res, 200, { dir, ...localList(dir) });
+        });
+      }
+      if (parts[1] === "doctor") return send(res, 200, { version: VERSION, python: PYTHON.real, ...(await doctor(url.searchParams.has("refresh"))) });
       if (parts[1] === "scripts" && parts.length === 2) {
         if (req.method === "GET") return send(res, 200, listScripts());
         if (req.method === "POST") {
           const b = await readBody(req);
-          const style = readJSON(path.join(pdir(String(b.style || "")), "project.json"));
+          const style = scriptStyles().find((x) => x.slug === String(b.style || ""));
           if (!style) return send(res, 400, { error: "Elige un estilo de edición." });
+          if (!style.ready) return send(res, 400, { error: "Ese estilo todavía no tiene estructura de guion." });
           if (!String(b.topic || "").trim()) return send(res, 400, { error: "Cuéntame de qué quieres que sea el video." });
           const stamp = new Date().toISOString().slice(0, 10);
           let id = `${stamp}-${slugify(b.topic).slice(0, 30)}`, i = 2;
           while (exists(sdir(id))) id = `${stamp}-${slugify(b.topic).slice(0, 30)}-${i++}`;
           fs.mkdirSync(sdir(id), { recursive: true });
-          const request = { ...b, id, styleName: style.styleName, format: style.format || "short", createdAt: new Date().toISOString(), createdBy: user?.email || "local" };
+          const request = { ...b, id, styleName: style.styleName, format: style.format || "short",
+            structurePath: style.structurePath, skillPath: style.skillPath || null, createdAt: new Date().toISOString(), createdBy: user?.email || "local" };
           writeJSON(path.join(sdir(id), "request.json"), request);
           return send(res, 201, { id });
         }
@@ -475,6 +671,36 @@ http.createServer(async (req, res) => {
         if (req.method === "GET") return send(res, 200, listProjects());
         if (req.method === "POST") {
           const b = await readBody(req);
+          if (b.source === "local") {
+            // Material propio: the user's own edited references (a folder on this Mac, or files uploaded next)
+            const styleName = String(b.styleName || "").trim();
+            if (!styleName) return send(res, 400, { error: "Ponle nombre al estilo (por ejemplo XIAOMI)." });
+            const upload = b.mode === "upload";
+            const dir = upload ? null : expandHome(b.localDir);
+            if (!upload && (!dir || !exists(dir) || !fs.statSync(dir).isDirectory())) return send(res, 400, { error: "No encuentro esa carpeta en esta Mac. Elígela con “Elegir carpeta…” o pega la ruta." });
+            const list = upload ? { videos: [] } : localList(dir);
+            if (!upload && !list.videos.length) return send(res, 400, { error: "Esa carpeta no tiene videos (mp4, mov, m4v…)." });
+            const format = b.format === "long" ? "long" : "short";
+            const name = String(b.creatorName || "").trim() || styleName;
+            let slug = slugify(styleName), i = 2;
+            while (exists(pdir(slug))) slug = `${slugify(styleName)}-${i++}`;
+            fs.mkdirSync(pdir(slug), { recursive: true });
+            const bestFile = !upload && b.bestFile && list.videos.some((v) => v.path === b.bestFile) ? b.bestFile : null;
+            const proj = {
+              slug, createdAt: new Date().toISOString(), createdBy: user?.email || "local", source: "local",
+              creator: { name, handle: "material", url: dir || "", platform: "local" }, format,
+              bestUrl: bestFile ? `local:${bestFile}` : "", bestFile,
+              localDir: upload ? "material" : dir, styleName: styleName.toUpperCase(),
+              // the user edited all of these: every video counts unless it's a duplicate or off-style
+              minVideos: Math.min(Number(b.minVideos) || 20, list.videos.length || 20),
+              referencesDir: `${name} References`, storage: "download",
+              seedCategories: format === "long" ? [...DEFAULT_CATEGORIES, ...LONG_EXTRA_CATEGORIES] : DEFAULT_CATEGORIES,
+            };
+            if (upload) fs.mkdirSync(path.join(pdir(slug), "material"), { recursive: true });
+            writeJSON(path.join(pdir(slug), "project.json"), proj);
+            if (!upload) fs.writeFileSync(path.join(pdir(slug), "material.done"), new Date().toISOString());
+            return send(res, 201, { slug });
+          }
           const creatorUrl = String(b.creatorUrl || "").trim();
           const bestUrl = String(b.bestUrl || "").trim();
           if (!URL_OK.test(creatorUrl)) return send(res, 400, { error: "El link del creador debe ser de Instagram, TikTok o YouTube." });
@@ -554,6 +780,52 @@ http.createServer(async (req, res) => {
           fs.writeFileSync(path.join(d, "shots.dirty"), new Date().toISOString());
           return send(res, 200, projectView(slug));
         }
+        if (parts[3] === "upload" && req.method === "PUT") {
+          // Material propio subido desde el navegador -> projects/<slug>/material/
+          const proj = readJSON(path.join(d, "project.json"));
+          if (proj.source !== "local" || path.isAbsolute(proj.localDir || "")) return send(res, 400, { error: "Este proyecto lee una carpeta de la Mac; agrega los videos ahí." });
+          if (materialReady(d)) return send(res, 409, { error: "El material ya se cerró; crea otro proyecto para más videos." });
+          const name = url.searchParams.get("name") || "video.mp4";
+          if (!VIDEO_RE.test(name) && !DOC_RE.test(name)) return send(res, 400, { error: "Solo videos (mp4, mov…) o documentos (pdf, txt, docx…)." });
+          const mdir = path.join(d, "material");
+          fs.mkdirSync(mdir, { recursive: true });
+          const dest = safeName(mdir, name);
+          const tmp = path.join(mdir, `.${path.basename(dest)}.part`);
+          await new Promise((resolve, reject) => {
+            const ws = fs.createWriteStream(tmp);
+            req.pipe(ws);
+            ws.on("finish", resolve);
+            ws.on("error", reject);
+            req.on("aborted", () => reject(new Error("subida cancelada")));
+          }).catch((err) => { fs.rmSync(tmp, { force: true }); throw err; });
+          fs.renameSync(tmp, dest);
+          return send(res, 200, projectView(slug));
+        }
+        if (parts[3] === "material-remove" && req.method === "POST") {
+          const proj = readJSON(path.join(d, "project.json"));
+          if (path.isAbsolute(proj.localDir || "") || materialReady(d)) return send(res, 409, { error: "No se puede quitar." });
+          const b = await readBody(req);
+          const f = inside(path.join(d, "material"), String(b.name || ""));
+          if (f) fs.rmSync(f, { force: true });
+          return send(res, 200, projectView(slug));
+        }
+        if (parts[3] === "material-done" && req.method === "POST") {
+          const proj = readJSON(path.join(d, "project.json"));
+          if (!localList(localDirOf(d, proj)).videos.length) return send(res, 400, { error: "Sube al menos un video." });
+          proj.minVideos = Math.min(proj.minVideos || 20, localList(localDirOf(d, proj)).videos.length);
+          writeJSON(path.join(d, "project.json"), proj);
+          fs.writeFileSync(path.join(d, "material.done"), new Date().toISOString());
+          return send(res, 200, projectView(slug));
+        }
+        if (parts[3] === "source" && parts[4] && req.method === "GET") {
+          // play an original file of the material (only files listed in candidates.json)
+          const c = readJSON(path.join(d, "candidates.json"))?.items?.find((x) => x.id === parts[4] && x.local);
+          return c ? serveFile(req, res, c.file) : send(res, 404, { error: "no existe" });
+        }
+        if (parts[3] === "auto-retry" && parts[4] && req.method === "POST") {
+          fs.rmSync(path.join(d, `${path.basename(parts[4])}.auto_failed`), { force: true });
+          return send(res, 200, projectView(slug));
+        }
         if (parts[3] === "log" && parts[4]) {
           const f = path.join(d, "logs", `${path.basename(parts[4])}.log`);
           return send(res, 200, exists(f) ? fs.readFileSync(f, "utf8").slice(-8000) : "", "text/plain; charset=utf-8");
@@ -625,6 +897,6 @@ http.createServer(async (req, res) => {
     return send(res, 500, { error: String(e.message || e) });
   }
 }).listen(PORT, HOST, () => {
-  console.log(`SKILL CREATOR ${VERSION} → http://localhost:${PORT}${authEnabled() ? " (login con Google activo)" : ""} · python: ${PYTHON.exe}`);
+  console.log(`SKILL CREATOR ${VERSION} → http://localhost:${PORT}${authEnabled() ? " (login con Google activo)" : ""} · python: ${PYTHON.real}${IS_ARM_MAC ? " (arm64)" : ""}`);
   doctor(true).then((d) => { if (!d.ok) console.log("Faltan herramientas:", d.checks.filter((c) => !c.ok).map((c) => c.label).join(", ")); });
 });
