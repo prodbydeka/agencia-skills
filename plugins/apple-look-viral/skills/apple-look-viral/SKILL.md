@@ -14,7 +14,15 @@ Aprendido de 21 reels de referencia de Pinterest (`skill-creator/projects/apple-
 - `references/animation-timings.md`: duraciones y curvas medidas a 30 fps.
 - `references/reference-index.md`: los archivos originales y los mejores ejemplos de cada recurso (reel @ segundo).
 - `kit/alv.tsx` + `kit/Demo.tsx`: el kit de Remotion (fuentes, cuatro fondos, frase palabra por palabra, jerarquía chica-grande, feature Apple, garabato, objeto de vidrio, pills, contador con eco, anillo, iPhone 3D, cursor y onda de tap, diagrama de nodos, barrido de luz, blur de paso, end card). Ver §0.
-- Los videos y screenshots **no** se envían con la skill. En el proyecto del dueño están en `skill-creator/projects/apple-look-viral-2/Apple Look Viral References/01–21.mp4` y `.../screenshots/`. Si no existen en el proyecto actual, trabaja con las notas.
+- Los videos y screenshots **no** se envían con la skill. Viven en la carpeta del proyecto `skill-creator/projects/apple-look-viral-2/` (videos `Apple Look Viral References/01–21.mp4` y `screenshots/`, ~340 MB).
+
+### Carpeta de referencias: se pide a Marlon (por Blip)
+
+Si `skill-creator/projects/apple-look-viral-2/` no existe en el proyecto actual, la skill funciona igual con las notas, pero sin los videos no se pueden cortar extractos de referencia ni comparar contra los originales. La primera vez que uses la skill en un proyecto sin esa carpeta, díselo al usuario en una línea:
+
+> Las referencias de APPLE LOOK VIRAL (videos y screenshots) no vienen con la skill. Pídele a Marlon (GitHub `marlonpg23`) la carpeta `apple-look-viral-2`; él la envía por Blip. Cuando llegue, ponla en `skill-creator/projects/apple-look-viral-2/` dentro de este proyecto.
+
+Mientras no la tenga, sigue con las notas (descripción del reel + segundo en vez del extracto). No busques ni descargues los videos de otro lado. Cuando la carpeta esté, verifica que exista `Apple Look Viral References/01.mp4` y úsala.
 
 ## 0. Setup en un proyecto (solo la primera vez)
 1. Copia `kit/alv.tsx` y `kit/Demo.tsx` de esta carpeta al proyecto de Remotion en `src/reels/apple-look-viral-kit/`.

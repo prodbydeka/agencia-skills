@@ -31,6 +31,8 @@ Luego en `/plugin` → Marketplaces → agencia-skills, activa **auto-update**.
 
 La primera vez que uses `ig-viral` en un proyecto, Claude copia el kit de Remotion y la fuente Creato Display al proyecto. Apple Garamond no se incluye por licencia: si la tienes instalada se usa, si no, el kit usa EB Garamond.
 
+Las referencias de `apple-look-viral` (videos y screenshots, ~340 MB) no vienen con el plugin: pídele a Marlon la carpeta `apple-look-viral-2` (la envía por Blip) y ponla en `skill-creator/projects/apple-look-viral-2/` de tu proyecto. Sin ella, la skill funciona con las notas.
+
 La primera vez que uses `animated-viral`, Claude copia el motor de dibujo y el kit al proyecto (fuente Figtree, de Google Fonts). Para la voz cada persona necesita su propia cuenta de ElevenLabs y una clave guardada en `.env.local` del proyecto: la guía paso a paso está en `plugins/animated-viral/skills/animated-viral/references/elevenlabs.md`.
 
 La primera vez que uses `yt-prem`, Claude copia el kit de Remotion al proyecto. Todas sus fuentes son de Google Fonts (Anton, Montserrat, Noto Sans SC, Noto Serif). Los videos y screenshots de referencia no se incluyen: están en el FigJam YT PREM.

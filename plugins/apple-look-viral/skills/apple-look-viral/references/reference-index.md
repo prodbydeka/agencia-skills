@@ -1,6 +1,6 @@
 # Índice de referencias
 
-21 reels de referencia guardados en Pinterest: 20 de la sección "Apple Look Viral" del tablero "Motion graphics Ideas" y un pin suelto (R03). Los videos no se envían con la skill. Las copias 1080p numeradas están en `skill-creator/projects/apple-look-viral-2/Apple Look Viral References/NN.mp4` y los screenshots en `.../screenshots/`. Los pines:
+21 reels de referencia guardados en Pinterest: 20 de la sección "Apple Look Viral" del tablero "Motion graphics Ideas" y un pin suelto (R03). Los videos no se envían con la skill: se piden a Marlon (GitHub `marlonpg23`), que envía la carpeta del proyecto `apple-look-viral-2` por Blip, y se ponen en `skill-creator/projects/apple-look-viral-2/`. Las copias 1080p numeradas están en `skill-creator/projects/apple-look-viral-2/Apple Look Viral References/NN.mp4` y los screenshots en `.../screenshots/`. Los pines:
 
 | Reel | Título del pin | Link |
 |---|---|---|
