@@ -1,0 +1,166 @@
+{
+  "brand": "olger-diaz",
+  "updatedAt": "2026-11-27T04:40:34.489Z",
+  "samples": [
+    {
+      "n": 1,
+      "id": "serif-rise",
+      "name": "Serif Rise",
+      "category": "Títulos",
+      "stars": 4,
+      "note": ""
+    },
+    {
+      "n": 2,
+      "id": "eyebrow-pop",
+      "name": "Eyebrow Pop",
+      "category": "Títulos",
+      "stars": 4,
+      "note": ""
+    },
+    {
+      "n": 3,
+      "id": "karaoke-captions",
+      "name": "Karaoke Captions",
+      "category": "Captions",
+      "stars": 0,
+      "note": ""
+    },
+    {
+      "n": 4,
+      "id": "caption-pop",
+      "name": "One-Word Pop",
+      "category": "Captions",
+      "stars": 3,
+      "note": ""
+    },
+    {
+      "n": 5,
+      "id": "highlight-swipe",
+      "name": "Highlight Swipe",
+      "category": "Títulos",
+      "stars": 5,
+      "note": ""
+    },
+    {
+      "n": 6,
+      "id": "logo-assemble",
+      "name": "Logo Assemble",
+      "category": "Branding",
+      "stars": 5,
+      "note": ""
+    },
+    {
+      "n": 7,
+      "id": "stat-counter",
+      "name": "Stat Counter",
+      "category": "Gráficos",
+      "stars": 5,
+      "note": ""
+    },
+    {
+      "n": 8,
+      "id": "card-stack",
+      "name": "Program Cards",
+      "category": "Gráficos",
+      "stars": 2,
+      "note": ""
+    },
+    {
+      "n": 9,
+      "id": "lower-third",
+      "name": "Lower Third",
+      "category": "Branding",
+      "stars": 0,
+      "note": ""
+    },
+    {
+      "n": 10,
+      "id": "tag-ticker",
+      "name": "Tag Ticker",
+      "category": "Gráficos",
+      "stars": 0,
+      "note": ""
+    },
+    {
+      "n": 11,
+      "id": "split-reveal",
+      "name": "Panel Reveal",
+      "category": "Transiciones",
+      "stars": 5,
+      "note": ""
+    },
+    {
+      "n": 12,
+      "id": "blur-focus",
+      "name": "Blur to Focus",
+      "category": "Títulos",
+      "stars": 4,
+      "note": ""
+    },
+    {
+      "n": 13,
+      "id": "step-list",
+      "name": "Numbered Steps",
+      "category": "Gráficos",
+      "stars": 3,
+      "note": ""
+    },
+    {
+      "n": 14,
+      "id": "chart-grow",
+      "name": "Growth Chart",
+      "category": "Gráficos",
+      "stars": 3,
+      "note": ""
+    },
+    {
+      "n": 15,
+      "id": "quote-card",
+      "name": "Quote Card",
+      "category": "Títulos",
+      "stars": 4,
+      "note": ""
+    },
+    {
+      "n": 16,
+      "id": "kinetic-stack",
+      "name": "Kinetic Slam",
+      "category": "Títulos",
+      "stars": 0,
+      "note": ""
+    },
+    {
+      "n": 17,
+      "id": "typewriter",
+      "name": "Question → Answer",
+      "category": "Captions",
+      "stars": 5,
+      "note": ""
+    },
+    {
+      "n": 18,
+      "id": "tilted-cards",
+      "name": "Tilted Cards",
+      "category": "Branding",
+      "stars": 0,
+      "note": ""
+    },
+    {
+      "n": 19,
+      "id": "cta-endcard",
+      "name": "CTA End Card",
+      "category": "Cierre",
+      "stars": 0,
+      "note": ""
+    },
+    {
+      "n": 20,
+      "id": "hook-progress",
+      "name": "Hook + Progress",
+      "category": "Cierre",
+      "stars": 5,
+      "note": ""
+    }
+  ]
+}

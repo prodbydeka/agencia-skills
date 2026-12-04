@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Olger Díaz Brand Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Serif+Display:ital@0;1&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<style>
+  :root {
+    --blue: #4A8FC2; --blueDark: #2D6A96; --slate: #2C3A47; --black: #111418;
+    --grey: #7A8694; --line: #E0E3E8; --bg: #F2F3F5; --white: #FFFFFF;
+    --tBlueSoft: #EAF3FB; --tBlue: #D6EAF8; --tSlate: #D8DDE3; --tTeal: #D5EEE9; --tYellow: #FEF3CD;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--grey); font: 400 15px/1.5 "DM Sans", sans-serif; }
+
+  /* ---------- Lab UI ---------- */
+  .top { position: sticky; top: 0; z-index: 10; background: rgba(255,255,255,.93); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .top-in { max-width: 1400px; margin: 0 auto; padding: 14px 16px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--slate); }
+  .brand span { color: var(--blue); }
+  .progress { flex: 1; min-width: 160px; display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .bar { flex: 1; max-width: 220px; height: 6px; background: var(--line); border-radius: 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--blue); transition: width .3s; }
+  .filters { display: flex; gap: 6px; }
+  .chip { border: 1px solid var(--line); background: #fff; color: var(--slate); font: 500 13px "DM Sans"; padding: 6px 12px; border-radius: 100px; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--slate); color: #fff; border-color: var(--slate); }
+  .status { font-size: 12px; min-width: 150px; text-align: right; }
+  .status.err { color: #B4442F; }
+
+  .intro { max-width: 1400px; margin: 0 auto; padding: 36px 16px 8px; }
+  .eyebrow { display: inline-block; background: var(--tBlueSoft); color: var(--blueDark); font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; padding: 6px 14px; border-radius: 100px; }
+  .intro h1 { font: 400 clamp(34px, 5vw, 52px)/1.05 "DM Serif Display", serif; letter-spacing: -0.03em; color: var(--slate); margin: 14px 0 8px; }
+  .intro h1 span { color: var(--blue); }
+  .intro p { margin: 0; max-width: 640px; font-weight: 300; font-size: 16px; }
+  .intro kbd { font: 500 12px "DM Sans"; background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; color: var(--slate); }
+
+  .grid { max-width: 1400px; margin: 0 auto; padding: 24px 16px 80px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; }
+  .tile { background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
+  .tile.hidden { display: none; }
+  .frame { position: relative; aspect-ratio: 9 / 16; overflow: hidden; cursor: zoom-in; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .meta { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .meta-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .num { font: 600 11px "DM Sans"; color: var(--grey); letter-spacing: .5px; }
+  .cat { font-size: 10px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; padding: 3px 8px; border-radius: 4px; background: var(--tBlue); color: var(--blueDark); }
+  .name { font-weight: 600; font-size: 15px; color: var(--slate); line-height: 1.25; }
+  .desc { font-size: 13px; font-weight: 300; line-height: 1.4; margin: 0; }
+  .stars { display: flex; gap: 2px; }
+  .stars button { border: 0; background: none; padding: 2px; cursor: pointer; font-size: 22px; line-height: 1; color: var(--line); }
+  .stars button.on { color: var(--blue); }
+  .stars button:hover { transform: scale(1.12); }
+  .note { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; font: 400 13px/1.4 "DM Sans"; color: var(--slate); resize: vertical; min-height: 36px; }
+  .note:focus, .chip:focus-visible, .stars button:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+
+  /* Modal */
+  .modal { position: fixed; inset: 0; z-index: 50; background: rgba(17,20,24,.82); display: none; align-items: center; justify-content: center; gap: 28px; padding: 16px; }
+  .modal.open { display: flex; }
+  .modal .frame { height: min(86vh, 900px); width: auto; border-radius: 18px; border: 0; cursor: default; flex: none; }
+  .side { width: 300px; background: #fff; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+  .side .stars button { font-size: 30px; }
+  .side .note { min-height: 90px; }
+  .nav { display: flex; gap: 8px; margin-top: 6px; }
+  .nav button { flex: 1; border: 1px solid var(--line); background: #fff; color: var(--slate); font: 600 13px "DM Sans"; padding: 9px; border-radius: 10px; cursor: pointer; }
+  .nav .close { background: var(--slate); color: #fff; border-color: var(--slate); }
+  .hint { font-size: 12px; }
+  @media (max-width: 760px) {
+    .modal { flex-direction: column; gap: 12px; overflow: auto; justify-content: flex-start; }
+    .modal .frame { height: 62vh; }
+    .side { width: 100%; max-width: 420px; }
+    .status { text-align: left; }
+  }
+
+  /* ---------- Reel stage (authored at 1080x1920) ---------- */
+  .stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 0 0; overflow: hidden; background: var(--bg); color: var(--slate); font-family: "DM Sans", sans-serif; text-align: center; }
+  .stage .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 90px; }
+  .stage .serif { font-family: "DM Serif Display", serif; font-weight: 400; letter-spacing: -0.03em; line-height: 1.02; }
+  .stage .line { display: block; overflow: hidden; padding-bottom: .08em; }
+  .stage .li, .stage .w, .stage .ch { display: inline-block; }
+  .stage .blue { color: var(--blue); }
+  .stage .pill { display: inline-block; background: var(--tBlueSoft); color: var(--blueDark); font-weight: 600; font-size: 34px; letter-spacing: .09em; text-transform: uppercase; padding: 18px 42px; border-radius: 200px; }
+  .stage .sub { font-weight: 300; font-size: 46px; color: var(--grey); line-height: 1.4; margin: 0; }
+  .stage h1, .stage h2 { margin: 0; }
+  .stage .footage { position: absolute; inset: 0; background: linear-gradient(160deg, #3b4d5f, #1a232c); }
+  .stage .blob { position: absolute; width: 1000px; height: 1000px; border-radius: 50%; left: -160px; top: 260px; background: radial-gradient(circle, rgba(74,143,194,.5), transparent 65%); animation: drift 7s ease-in-out infinite alternate; }
+  .stage .ph { position: absolute; top: 120px; left: 0; right: 0; font-weight: 600; font-size: 28px; letter-spacing: .2em; color: rgba(255,255,255,.3); }
+  @keyframes drift { to { transform: translate(380px, 520px) scale(1.2); } }
+  @keyframes blink { 50% { opacity: 0; } }
+</style>
+</head>
+<body>
+
+<div class="top"><div class="top-in">
+  <div class="brand">
+    <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#F2F3F5"/><rect x="6" y="9" width="14" height="17" rx="3" fill="#4A8FC2" transform="rotate(-8 6 9)"/><rect x="18" y="15" width="8" height="8" rx="2" fill="#2C3A47"/></svg>
+    Olger Díaz <span>· Brand Lab</span>
+  </div>
+  <div class="progress"><div class="bar"><i id="barFill"></i></div><span id="count">0 / 20 rated</span></div>
+  <div class="filters" role="group" aria-label="Filter">
+    <button class="chip" data-f="all" aria-pressed="true">All</button>
+    <button class="chip" data-f="unrated" aria-pressed="false">Unrated</button>
+    <button class="chip" data-f="fav" aria-pressed="false">4★ +</button>
+  </div>
+  <div class="status" id="status">Loading…</div>
+</div></div>
+
+<section class="intro">
+  <span class="eyebrow">✦ 20 motion samples · 1080×1920</span>
+  <h1>Brand Lab <span>Olger Díaz</span></h1>
+  <p>Rate each sample 1–5 and add a note on what to keep or change. Click a sample to watch it large; in that view <kbd>1</kbd>–<kbd>5</kbd> rates, <kbd>←</kbd> <kbd>→</kbd> moves, <kbd>Esc</kbd> closes.</p>
+</section>
+
+<main class="grid" id="grid"></main>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Sample preview">
+  <div class="frame" id="mFrame"></div>
+  <div class="side">
+    <div class="meta-top"><span class="num" id="mNum"></span><span class="cat" id="mCat"></span></div>
+    <div class="name" id="mName" style="font-size:18px"></div>
+    <p class="desc" id="mDesc"></p>
+    <div class="stars" id="mStars"></div>
+    <textarea class="note" id="mNote" placeholder="What to keep or change?"></textarea>
+    <div class="nav"><button id="mPrev">← Prev</button><button id="mNext">Next →</button><button class="close" id="mClose">Close</button></div>
+    <div class="hint">1–5 to rate · 0 to clear · ←/→ · Esc</div>
+  </div>
+</div>
+
+<script>
+const BRAND = "olger-diaz";
+const C = { blue: "#4A8FC2", blueDark: "#2D6A96", slate: "#2C3A47", black: "#111418", grey: "#7A8694", line: "#E0E3E8", bg: "#F2F3F5" };
+const LOGO = (size) => `<svg width="${size}" height="${size}" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="#F2F3F5"/><rect x="6" y="9" width="14" height="17" rx="3" fill="#4A8FC2" transform="rotate(-8 6 9)"/><rect x="18" y="15" width="8" height="8" rx="2" fill="#2C3A47"/></svg>`;
+const W = (txt, cls = "") => txt.split(" ").map((w) => `<span class="w ${cls}">${w}</span>`).join(" ");
+const FOOTAGE = `<div class="footage"><div class="blob"></div><div class="ph">TU VIDEO AQUÍ</div></div>`;
+const newTl = () => gsap.timeline({ repeat: -1, repeatDelay: 0.6, paused: true });
+const hold = (t, d = 1.6) => t.to({}, { duration: d });
+
+/* ===================== 20 SAMPLES ===================== */
+const SAMPLES = [
+{
+  id: "serif-rise", name: "Serif Rise", cat: "Títulos",
+  desc: "Headline lines rise out of a mask; second line in blue, like the site hero.",
+  build(s) {
+    s.innerHTML = `<div class="center"><div class="wrap">
+      <h1 class="serif" style="font-size:150px"><span class="line"><span class="li">Olger Díaz</span></span><span class="line"><span class="li blue">Método GEM</span></span></h1>
+      <p class="sub" style="margin-top:50px">Un sistema para tomar el control<br>de tu dinero.</p></div></div>`;
+    const q = gsap.utils.selector(s), t = newTl();
+    t.from(q(".li"), { yPercent: 110, duration: 1.1, ease: "power4.out", stagger: 0.16 })
+     .from(q(".sub"), { opacity: 0, y: 30, duration: 0.7, ease: "power2.out" }, "-=.5");
+    hold(t, 1.8);
+    return t.to(q(".wrap"), { opacity: 0, y: -40, duration: 0.5, ease: "power2.in" });
+  },
+},
+{
+  id: "eyebrow-pop", name: "Eyebrow Pop", cat: "Títulos",
+  desc: "The eyebrow pill springs in, then the headline follows word by word.",
+  build(s) {
+    s.innerHTML = `<div class="center"><div class="wrap">
+      <span class="pill">✦ Educación financiera</span>
+      <h1 class="serif" style="font-size:136px;margin-top:60px">${W("Toma el control")}<br>${W("de tu dinero", "blue")}</h1></div></div>`;
+    const q = gsap.utils.selector(s), t = newTl();
+    t.from(q(".pill"), { scale: 0, duration: 0.7, ease: "back.out(2)" })
+     .from(q(".w"), { y: 80, opacity: 0, duration: 0.7, ease: "power3.out", stagger: 0.08 }, "-=.2");
+    hold(t, 1.8);
+    return t.to(q(".wrap"), { opacity: 0, duration: 0.5 });
+  },
+},
+{
+  id: "karaoke-captions", name: "Karaoke Captions", cat: "Captions",
+  desc: "Full sentence on screen; a blue box tracks the spoken word over your footage.",
+  build(s) {
+    s.innerHTML = `${FOOTAGE}<div class="cap" style="position:absolute;left:90px;right:90px;bottom:440px;font-weight:700;font-size:88px;line-height:1.25;color:#fff">
+      <span class="hlbox" style="position:absolute;left:0;top:0;width:0;height:0;background:${C.blue};border-radius:18px"></span>
+      ${W("Si no sabes a dónde va tu dinero, no tienes un plan.")}</div>`;
+    const q = gsap.utils.selector(s), t = newTl(), box = q(".hlbox")[0], pad = 14;
+    q(".w").forEach((w) => { w.style.position = "relative"; w.style.opacity = ".45"; });
+    t.set(box, { opacity: 0 }).from(q(".cap"), { y: 60, opacity: 0, duration: 0.5, ease: "power3.out" });
+    q(".w").forEach((w, i) => {
+      const at = 0.5 + i * 0.32;
+      t.to(w, { opacity: 1, duration: 0.1 }, at);
+      t.to(box, { opacity: 1, x: w.offsetLeft - pad, y: w.offsetTop + 6, width: w.offsetWidth + pad * 2, height: w.offsetHeight - 8, duration: i ? 0.18 : 0.01, ease: "power2.out" }, at);
+    });
+    hold(t, 1.2);
+    return t.to(q(".cap"), { opacity: 0, duration: 0.4 });
+  },
+},
+{
+  id: "caption-pop", name: "One-Word Pop", cat: "Captions",
+  desc: "One big word at a time, popping in; the payoff word lands in the serif.",
+  build(s) {
+    s.innerHTML = `${FOOTAGE}<div class="pop" style="position:absolute;inset:0;display:grid;place-items:center">
+      ${["Tu", "dinero", "necesita", "un"].map((w) => `<span style="grid-area:1/1;font-weight:700;font-size:170px;color:#fff">${w}</span>`).join("")}
+      <span class="serif" style="grid-area:1/1;font-size:230px;color:${C.blue}">sistema</span></div>`;
+    const q = gsap.utils.selector(s), t = newTl(), sp = q(".pop span");
+    gsap.set(sp, { opacity: 0 });
+    sp.forEach((el, i) => {
+      const at = i * 0.42;
+      t.fromTo(el, { opacity: 0, scale: 0.55 }, { opacity: 1, scale: 1, duration: 0.28, ease: "back.out(2.5)" }, at);
+      if (i < sp.length - 1) t.set(el, { opacity: 0 }, at + 0.42);
+    });
+    hold(t, 1.2);
+    return t.to(sp[sp.length - 1], { opacity: 0, scale: 1.15, duration: 0.35 });
+  },
+},
+{
+  id: "highlight-swipe", name: "Highlight Swipe", cat: "Títulos",
+  desc: "A blue-tint marker swipes behind the key word, which shifts to dark blue.",
+  build(s) {
+    s.innerHTML = `<div class="center"><h1 class="serif" style="font-size:140px">Construye
+      <span style="position:relative;display:inline-block"><i class="mark" style="position:absolute;left:-14px;right:-14px;bottom:10px;height:50%;background:var(--tBlue);border-radius:10px;transform-origin:0 50%"></i><span class="hlt" style="position:relative">patrimonio</span></span><br>a largo plazo</h1></div>`;
+    const q = gsap.utils.selector(s), t = newTl();
+    t.from(q("h1"), { opacity: 0, y: 40, duration: 0.7, ease: "power3.out" })
+     .fromTo(q(".mark"), { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: "power3.inOut" })
+     .fromTo(q(".hlt"), { color: C.slate }, { color: C.blueDark, duration: 0.3 }, "<.3");
+    hold(t, 1.8);
+    return t.to(q("h1"), { opacity: 0, duration: 0.5 });
+  },
+},
+{
+  id: "logo-assemble", name: "Logo Assemble", cat: "Branding",
+  desc: "The logo mark builds piece by piece, then the wordmark types on. Intro/outro sting.",
+  build(s) {
+    s.style.background = "#fff";
+    s.innerHTML = `<div class="center"><div style="position:relative;width:320px;height:320px">
+        <div class="lg-bg" style="position:absolute;inset:0;background:var(--bg);border-radius:80px"></div>
+        <div class="lg-card" style="position:absolute;left:60px;top:90px;width:140px;height:170px;border-radius:30px;background:var(--blue);transform-origin:0 0;transform:rotate(-8deg)"></div>
+        <div class="lg-sq" style="position:absolute;left:180px;top:150px;width:80px;height:80px;border-radius:20px;background:var(--slate)"></div></div>
+      <div style="margin-top:70px;font-weight:600;font-size:80px">${"Olger Díaz".split("").map((c) => `<span class="ch">${c === " " ? "&nbsp;" : c}</span>`).join("")}<span class="ch blue">&nbsp;· GEM</span></div></div>`;
+    const q = gsap.utils.selector(s), t = newTl();
+    t.from(q(".lg-bg"), { scale: 0, duration: 0.6, ease: "back.out(1.8)" })
+     .from(q(".lg-card"), { x: -500, rotation: -60, opacity: 0, duration: 0.8, ease: "power3.out" }, "-=.2")
+     .from(q(".lg-sq"), { y: -400, opacity: 0, duration: 0.7, ease: "bounce.out" }, "-=.3")
+     .from(q(".ch"), { opacity: 0, y: 30, duration: 0.4, stagger: 0.035, ease: "power2.out" }, "-=.2");
+    hold(t, 1.6);
+    return t.to(q(".center"), { opacity: 0, scale: 0.95, duration: 0.5 });
+  },
+},
+{
+  id: "stat-counter", name: "Stat Counter", cat: "Gráficos",
+  desc: "A big serif number counts up, an underline draws, the context fades in.",
+  build(s) {
+    s.innerHTML = `<div class="center"><span class="pill">Regla de ahorro</span>
+      <div class="serif blue num" style="font-size:360px;margin-top:40px">0%</div>
+      <div class="uline" style="width:420px;height:10px;border-radius:10px;background:var(--blue);transform-origin:0 50%"></div>
+      <p class="sub" style="margin-top:50px">de cada ingreso,<br>directo a tu patrimonio.</p></div>`;
+    const q = gsap.utils.selector(s), t = newTl(), num = q(".num")[0], o = { v: 0 };
+    t.call(() => { num.textContent = "0%"; }, null, 0)
+     .from(q(".pill"), { opacity: 0, y: 20, duration: 0.4 })
+     .from(num, { scale: 0.8, opacity: 0, duration: 0.6, ease: "back.out(1.6)" }, "<.1")
+     .fromTo(o, { v: 0 }, { v: 20, duration: 1.4, ease: "power2.out", onUpdate: () => { num.textContent = Math.round(o.v) + "%"; } }, "<")
+     .fromTo(q(".uline"), { scaleX: 0 }, { scaleX: 1, duration: 0.8, ease: "power3.inOut" }, "-=.8")
+     .from(q(".sub"), { opacity: 0, y: 30, duration: 0.6 }, "-=.4");
+    hold(t, 1.6);
+    return t.to(q(".center"), { opacity: 0, duration: 0.5 });
+  },
+},
+{
+  id: "card-stack", name: "Program Cards", cat: "Gráficos",
+  desc: "Site-style white cards with tinted icon tiles slide up and settle into a list.",
+  build(s) {
+    const card = (ic, bg, title, sub) => `<div class="pc" style="display:flex;align-items:center;gap:40px;background:#fff;border:2px solid var(--line);border-radius:44px;padding:50px;text-align:left;margin-bottom:36px;width:900px;box-shadow:0 20px 50px rgba(44,58,71,.06)">
+      <span style="width:130px;height:130px;border-radius:32px;display:grid;place-items:center;font-size:64px;flex:none;background:${bg}">${ic}</span>
+      <div><b style="display:block;font-weight:600;font-size:48px;color:var(--slate);line-height:1.15">${title}</b><small style="font-weight:300;font-size:36px;color:var(--grey)">${sub}</small></div></div>`;
+    s.innerHTML = `<div class="center"><h2 class="serif" style="font-size:110px;margin-bottom:70px">Programas</h2>
+      ${card("💼", "var(--tBlue)", "Acompañamiento de Finanzas", "Presupuesto, deudas y ahorro")}
+      ${card("📈", "var(--tSlate)", "Gestión Patrimonial", "Desde cero, sin complicaciones")}
+      ${card("💑", "var(--tTeal)", "Finanzas en Pareja", "Un plan para los dos")}</div>`;
+    const q = gsap.utils.selector(s), t = newTl();
+    t.from(q("h2"), { opacity: 0, y: 40, duration: 0.6 })
+     .from(q(".pc"), { y: 500, opacity: 0, rotation: (i) => [-6, 4, -3][i], duration: 0.9, ease: "power4.out", stagger: 0.18 }, "-=.2");
+    hold(t, 1.6);
+    return t.to(q(".pc"), { x: -1100, duration: 0.6, ease: "power3.in", stagger: 0.08 }).to(q("h2"), { opacity: 0, duration: 0.3 }, "<");
+  },
+},
+{
+  id: "lower-third", name: "Lower Third", cat: "Branding",
+  desc: "Name card wipes in over footage with a blue bar. For talking-head intros.",
+  build(s) {
+    s.innerHTML = `${FOOTAGE}<div style="position:absolute;left:70px;bottom:360px;display:flex;align-items:stretch;text-align:left">
+      <i class="lt-bar" style="width:14px;background:var(--blue);border-radius:8px;transform-origin:50% 100%"></i>
+      <div class="lt-card" style="background:#fff;border-radius:0 32px 32px 0;padding:36px 56px 36px 40px;display:flex;gap:30px;align-items:center">
+        ${LOGO(110)}<div><b style="display:block;font-weight:600;font-size:60px;color:var(--slate)">Olger Díaz</b><small style="display:block;font-size:32px;color:var(--grey)">Método GEM · Educación Financiera</small></div></div></div>`;
+    const q = gsap.utils.selector(s), t = newTl(), card = q(".lt-card");
+    t.fromTo(q(".lt-bar"), { scaleY: 0 }, { scaleY: 1, duration: 0.4, ease: "power3.out" }, 0.3)
+     .fromTo(card, { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.7, ease: "power3.inOut" })
+     .from(q(".lt-card b, .lt-card small"), { x: -40, opacity: 0, duration: 0.5, stagger: 0.1 }, "-=.3");
+    hold(t, 2);
+    return t.to(card, { clipPath: "inset(0 100% 0 0)", duration: 0.5, ease: "power3.in" }).to(q(".lt-bar"), { scaleY: 0, duration: 0.3 });
+  },
+},
+{
+  id: "tag-ticker", name: "Tag Ticker", cat: "Gráficos",
+  desc: "Uppercase tags in the site's tints slide in from alternating sides.",
+  build(s) {
+    const tg = (txt, bg, fg) => `<span class="tg" style="font-weight:700;font-size:46px;letter-spacing:.08em;text-transform:uppercase;padding:24px 50px;border-radius:16px;background:${bg};color:${fg}">${txt}</span>`;
+    s.innerHTML = `<div class="center"><h2 class="serif" style="font-size:120px;margin-bottom:80px">Todo en<br><span class="blue">un solo plan</span></h2>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:30px">
+      ${tg("Presupuesto", "var(--tBlue)", C.blueDark)}${tg("Deudas", "var(--tSlate)", C.slate)}${tg("Ahorro", "var(--tTeal)", C.slate)}${tg("Patrimonio", "var(--tYellow)", C.slate)}</div></div>`;
+    const q = gsap.utils.selector(s), t = newTl();
+    t.from(q("h2"), { opacity: 0, y: 40, duration: 0.6, ease: "power3.out" })
+     .from(q(".tg"), { x: (i) => (i % 2 ? 700 : -700), opacity: 0, duration: 0.7, ease: "power3.out", stagger: 0.15 }, "-=.2");
+    hold(t, 1.6);
+    return t.to(q(".center"), { opacity: 0, duration: 0.5 });
+  },
+},
+{
+  id: "split-reveal", name: "Panel Reveal", cat: "Transiciones",
+  desc: "A slate panel asks the hook, then lifts away to reveal the answer.",
+  build(s) {
+    s.innerHTML = `<div class="center"><h1 class="serif" style="font-size:160px">Método<br><span class="blue">GEM</span></h1><p class="sub" style="margin-top:40px">Tu dinero, con sistema.</p></div>
+      <div class="panel" style="position:absolute;inset:0;background:var(--slate);display:grid;place-items:center"><h1 class="serif" style="font-size:150px;color:#fff">¿Y tu plan?</h1></div>`;
+    const q = gsap.utils.selector(s), t = newTl();
+    t.from(q(".panel h1"), { opacity: 0, y: 50, duration: 0.6, ease: "power3.out" });
+    hold(t, 0.9);
+    t.to(q(".panel"), { yPercent: -100, duration: 0.9, ease: "power4.inOut" })
+     .from(q(".center"), { y: 220, duration: 0.9, ease: "power4.inOut" }, "<")
+     .from(q(".center .sub"), { opacity: 0, duration: 0.5 }, "-=.2");
+    hold(t, 1.6);
+    return t.set(q(".panel h1"), { opacity: 0 }).to(q(".panel"), { yPercent: 0, duration: 0.8, ease: "power4.inOut" });
+  },
+},
+{
+  id: "blur-focus", name: "Blur to Focus", cat: "Títulos",
+  desc: "Words come into focus from a soft blur. Calm, premium feel.",
+  build(s) {
+    s.innerHTML = `<div class="center"><h1 class="serif" style="font-size:140px">${W("Claridad")}<br>${W("financiera,", "blue")}</h1><p class="sub" style="margin-top:50px">${W("sin complicaciones.")}</p></div>`;
+    const q = gsap.utils.selector(s), t = newTl();
+    t.from(q(".w"), { filter: "blur(30px)", opacity: 0, scale: 1.15, duration: 1, ease: "power2.out", stagger: 0.14 });
+    hold(t, 1.6);
+    return t.to(q(".w"), { filter: "blur(30px)", opacity: 0, duration: 0.6, stagger: 0.05 });
+  },
+},
+{
+  id: "step-list", name: "Numbered Steps", cat: "Gráficos",
+  desc: "01 / 02 / 03 rows slide in with drawing dividers. For how-to reels.",
+  build(s) {
+    const row = (n, label) => `<div class="row" style="display:flex;align-items:baseline;gap:50px;padding:40px 0"><span class="serif blue" style="font-size:110px">${n}</span><span style="font-weight:600;font-size:64px;color:var(--slate)">${label}</span></div><i class="rl" style="display:block;height:3px;background:var(--line);transform-origin:0 50%"></i>`;
+    s.innerHTML = `<div class="center" style="align-items:stretch;text-align:left;padding:0 110px"><span class="pill" style="align-self:flex-start">Método GEM</span>
+      <h2 class="serif" style="font-size:120px;margin:40px 0 50px">3 pasos</h2>${row("01", "Presupuesto")}${row("02", "Deudas")}${row("03", "Patrimonio")}</div>`;
+    const q = gsap.utils.selector(s), t = newTl();
+    t.from(q(".pill"), { opacity: 0, scale: 0.6, duration: 0.4, ease: "back.out(2)" })
+     .from(q("h2"), { opacity: 0, y: 40, duration: 0.5 }, "-=.1");
+    q(".row").forEach((r, i) => {
+      t.from(r.children, { x: -80, opacity: 0, duration: 0.5, stagger: 0.08, ease: "power3.out" }, 0.9 + i * 0.45);
+      t.from(q(".rl")[i], { scaleX: 0, duration: 0.6, ease: "power3.inOut" }, 1.05 + i * 0.45);
+    });
+    hold(t, 1.6);
+    return t.to(q(".center"), { opacity: 0, duration: 0.5 });
+  },
+},
+{
+  id: "chart-grow", name: "Growth Chart", cat: "Gráficos",
+  desc: "Bars grow in a white card, compounding upward, under a serif headline.",
+  build(s) {
+    const hs = [14, 20, 29, 41, 58, 80, 100];
+    s.innerHTML = `<div class="center"><span class="pill">Interés compuesto</span>
+      <div class="chart" style="margin-top:70px;width:860px;height:640px;background:#fff;border:2px solid var(--line);border-radius:44px;padding:60px;display:flex;align-items:flex-end;gap:34px">
+      ${hs.map((h, i) => `<div class="cb" style="flex:1;height:${h}%;background:${i === hs.length - 1 ? C.blueDark : C.blue};border-radius:16px 16px 6px 6px;transform-origin:50% 100%"></div>`).join("")}</div>
+      <h2 class="serif" style="font-size:110px;margin-top:60px">Patrimonio<br><span class="blue">a largo plazo</span></h2></div>`;
+    const q = gsap.utils.selector(s), t = newTl();
+    t.from(q(".pill"), { opacity: 0, y: 20, duration: 0.4 })
+     .from(q(".chart"), { opacity: 0, y: 60, duration: 0.6, ease: "power3.out" }, "-=.1")
+     .from(q(".cb"), { scaleY: 0, duration: 0.7, ease: "power3.out", stagger: 0.1 })
+     .from(q("h2"), { opacity: 0, y: 40, duration: 0.6 }, "-=.4");
+    hold(t, 1.6);
+    return t.to(q(".center"), { opacity: 0, duration: 0.5 });
+  },
+},
+{
+  id: "quote-card", name: "Quote Card", cat: "Títulos",
+  desc: "Big tinted quote mark, italic serif line, labelled attribution.",
+  build(s) {
+    s.innerHTML = `<div class="center"><div class="qm serif" style="font-size:500px;line-height:.6;height:260px;color:var(--tBlue)">“</div>
+      <blockquote class="serif" style="font-style:italic;font-size:118px;margin:0;line-height:1.08">${W("El dinero sin sistema")} ${W("se escapa.", "blue")}</blockquote>
+      <div class="attr" style="display:flex;align-items:center;gap:24px;margin-top:70px;font-weight:600;font-size:40px;letter-spacing:.08em;text-transform:uppercase;color:var(--blueDark)">
+        <i style="width:90px;height:4px;background:var(--blue);transform-origin:0 50%"></i><span>Método GEM</span></div></div>`;
+    const q = gsap.utils.selector(s), t = newTl();
+    t.from(q(".qm"), { scale: 0, rotation: -20, duration: 0.7, ease: "back.out(2)" })
+     .from(q("blockquote .w"), { opacity: 0, y: 40, duration: 0.5, stagger: 0.07, ease: "power3.out" }, "-=.2")
+     .from(q(".attr i"), { scaleX: 0, duration: 0.5 })
+     .from(q(".attr span"), { opacity: 0, x: -20, duration: 0.4 }, "-=.2");
+    hold(t, 1.8);
+    return t.to(q(".center"), { opacity: 0, duration: 0.5 });
+  },
+},
+{
+  id: "kinetic-stack", name: "Kinetic Slam", cat: "Títulos",
+  desc: "Three bold uppercase words slam in one after another with a tiny shake. High energy.",
+  build(s) {
+    s.innerHTML = `<div class="center"><div class="kin" style="display:flex;flex-direction:column;align-items:center">
+      ${["AHORRA.", "INVIERTE.", "CRECE."].map((w, i) => `<span class="k" style="display:block;font-weight:700;font-size:190px;letter-spacing:-.04em;line-height:.98;color:${i === 1 ? C.blue : C.slate}">${w}</span>`).join("")}</div></div>`;
+    const q = gsap.utils.selector(s), t = newTl();
+    q(".k").forEach((k, i) => {
+      t.from(k, { scale: 2.6, opacity: 0, duration: 0.35, ease: "expo.out" }, i * 0.45);
+      t.fromTo(q(".kin"), { x: 0 }, { x: 12, duration: 0.04, repeat: 3, yoyo: true, immediateRender: false }, i * 0.45 + 0.3);
+    });
+    hold(t, 1.4);
+    return t.to(q(".k"), { y: -60, opacity: 0, duration: 0.4, stagger: 0.06, ease: "power2.in" });
+  },
+},
+{
+  id: "typewriter", name: "Question → Answer", cat: "Captions",
+  desc: "A question types into a card with a blue caret, then the serif answer lands.",
+  build(s) {
+    s.innerHTML = `<div class="center"><div class="ask" style="background:#fff;border:2px solid var(--line);border-radius:40px;padding:56px 60px;width:900px;text-align:left;font-weight:300;font-size:62px;color:var(--black);min-height:260px;line-height:1.3">
+      <span class="tw"></span><i style="display:inline-block;width:5px;height:66px;background:var(--blue);vertical-align:-10px;margin-left:4px;animation:blink 1s steps(1) infinite"></i></div>
+      <div class="ans serif" style="font-size:150px;margin-top:90px">Con un <span class="blue">sistema.</span></div></div>`;
+    const q = gsap.utils.selector(s), t = newTl(), tw = q(".tw")[0], o = { n: 0 };
+    const txt = "¿Cómo empiezo a construir patrimonio?";
+    t.call(() => { tw.textContent = ""; }, null, 0)
+     .from(q(".ask"), { opacity: 0, y: 50, duration: 0.5 })
+     .fromTo(o, { n: 0 }, { n: txt.length, duration: txt.length * 0.055, ease: "none", onUpdate: () => { tw.textContent = txt.slice(0, Math.round(o.n)); } })
+     .from(q(".ans"), { opacity: 0, y: 60, scale: 0.9, duration: 0.7, ease: "back.out(1.6)" }, "+=.3");
+    hold(t, 1.6);
+    return t.to(q(".center"), { opacity: 0, duration: 0.5 });
+  },
+},
+{
+  id: "tilted-cards", name: "Tilted Cards", cat: "Branding",
+  desc: "Echoes the logo: a tilted blue card swings in over a slate card.",
+  build(s) {
+    s.innerHTML = `<div class="center"><div class="tc" style="position:relative;width:720px;height:900px">
+      <div class="tc-back" style="position:absolute;inset:0;background:var(--slate);border-radius:60px;transform:rotate(6deg)"></div>
+      <div class="tc-front" style="position:absolute;inset:0;background:var(--blue);border-radius:60px;transform:rotate(-8deg);padding:80px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;text-align:left;gap:30px;box-shadow:0 40px 80px rgba(17,20,24,.18)">
+        <span style="background:rgba(255,255,255,.2);color:#fff;font-weight:600;font-size:30px;letter-spacing:.09em;text-transform:uppercase;padding:14px 32px;border-radius:200px">Programa</span>
+        <div class="serif" style="font-size:120px;line-height:1;color:#fff">Gestión<br>Patrimonial</div>
+        <small style="font-weight:300;font-size:40px;color:var(--tBlueSoft)">Desde cero, sin complicaciones.</small></div></div></div>`;
+    const q = gsap.utils.selector(s), t = newTl(), front = q(".tc-front")[0];
+    t.from(q(".tc-back"), { rotation: -30, x: -300, opacity: 0, duration: 0.8, ease: "power3.out" })
+     .from(front, { rotation: 20, y: 1000, duration: 1, ease: "power4.out" }, "-=.5")
+     .from(front.children, { opacity: 0, y: 30, stagger: 0.1, duration: 0.5 }, "-=.4");
+    hold(t, 1.6);
+    return t.to(q(".tc"), { y: -1500, rotation: -10, duration: 0.7, ease: "power3.in" });
+  },
+},
+{
+  id: "cta-endcard", name: "CTA End Card", cat: "Cierre",
+  desc: "Wordmark, offer, and a pulsing blue button with a nudging arrow.",
+  build(s) {
+    s.style.background = "#fff";
+    s.innerHTML = `<div class="center"><div class="br" style="display:flex;align-items:center;gap:24px">${LOGO(96)}<span style="font-weight:600;font-size:52px">Olger Díaz <span class="blue">· GEM</span></span></div>
+      <h1 class="serif" style="font-size:150px;margin:90px 0 30px">Recursos<br><span class="blue">gratuitos</span></h1>
+      <p class="sub">Calculadoras y guías en<br><b style="font-weight:600;color:var(--slate)">olgerdiaz.com</b></p>
+      <div class="btn" style="margin-top:80px;background:var(--blue);color:#fff;font-weight:600;font-size:52px;padding:40px 80px;border-radius:200px;box-shadow:0 20px 50px rgba(74,143,194,.35)">Empieza hoy <span class="arr" style="display:inline-block">→</span></div></div>`;
+    const q = gsap.utils.selector(s), t = newTl();
+    t.from(q(".br"), { opacity: 0, y: -30, duration: 0.5 })
+     .from(q("h1"), { opacity: 0, y: 50, duration: 0.6, ease: "power3.out" }, "-=.2")
+     .from(q(".sub"), { opacity: 0, y: 30, duration: 0.5 }, "-=.3")
+     .from(q(".btn"), { scale: 0, duration: 0.6, ease: "back.out(2)" })
+     .to(q(".btn"), { scale: 1.06, duration: 0.35, yoyo: true, repeat: 3, ease: "sine.inOut" })
+     .to(q(".arr"), { x: 16, duration: 0.25, yoyo: true, repeat: 5 }, "<");
+    hold(t, 0.6);
+    return t.to(q(".center"), { opacity: 0, duration: 0.5 });
+  },
+},
+{
+  id: "hook-progress", name: "Hook + Progress", cat: "Cierre",
+  desc: "Numbered hook with a giant serif digit and a top progress bar that fills.",
+  build(s) {
+    s.innerHTML = `<div style="position:absolute;left:60px;right:60px;top:90px;height:12px;background:var(--line);border-radius:12px;overflow:hidden"><i class="pf" style="display:block;height:100%;background:var(--blue);transform-origin:0 50%"></i></div>
+      <div class="center"><div class="serif blue big" style="font-size:520px;line-height:.9">3</div>
+      <h1 class="serif" style="font-size:118px;margin-top:20px"><span class="line"><span class="li">errores que frenan</span></span><span class="line"><span class="li">tu patrimonio</span></span></h1>
+      <p class="sub" style="margin-top:50px">(el #2 es el más común)</p></div>`;
+    const q = gsap.utils.selector(s), t = newTl();
+    t.fromTo(q(".pf"), { scaleX: 0 }, { scaleX: 1, duration: 4.2, ease: "none" }, 0)
+     .from(q(".big"), { yPercent: 60, opacity: 0, scale: 0.6, duration: 0.8, ease: "back.out(1.7)" }, 0.1)
+     .from(q(".li"), { yPercent: 110, duration: 0.8, stagger: 0.12, ease: "power4.out" }, 0.5)
+     .from(q(".sub"), { opacity: 0, y: 20, duration: 0.5 }, 1.3)
+     .to(q(".center"), { opacity: 0, duration: 0.4 }, 3.8);
+    return t;
+  },
+},
+];
+
+/* ===================== Lab app ===================== */
+const API = `/api/lab-ratings/${BRAND}`;
+const LS_KEY = `brand-lab-${BRAND}`;
+let ratings = {};          // id -> { stars, note }
+let serverOK = false;
+const timelines = new Map(); // id -> grid timeline
+const grid = document.getElementById("grid");
+const statusEl = document.getElementById("status");
+let filter = "all";
+
+function fitStage(frame) {
+  const stage = frame.querySelector(".stage");
+  const ro = new ResizeObserver(() => { stage.style.transform = `scale(${frame.clientWidth / 1080})`; });
+  ro.observe(frame);
+  return ro;
+}
+
+function mountSample(frame, sample) {
+  frame.innerHTML = `<div class="stage"></div>`;
+  fitStage(frame);
+  return sample.build(frame.firstElementChild);
+}
+
+function starsHTML(id) {
+  const v = ratings[id]?.stars || 0;
+  return [1, 2, 3, 4, 5].map((n) => `<button type="button" data-star="${n}" class="${n <= v ? "on" : ""}" aria-label="${n} star${n > 1 ? "s" : ""}">★</button>`).join("");
+}
+
+function setStatus(text, err = false) { statusEl.textContent = text; statusEl.classList.toggle("err", err); }
+
+function updateProgress() {
+  const n = SAMPLES.filter((s) => ratings[s.id]?.stars).length;
+  document.getElementById("count").textContent = `${n} / ${SAMPLES.length} rated`;
+  document.getElementById("barFill").style.width = `${(n / SAMPLES.length) * 100}%`;
+}
+
+function applyFilter() {
+  for (const s of SAMPLES) {
+    const stars = ratings[s.id]?.stars || 0;
+    const show = filter === "all" || (filter === "unrated" && !stars) || (filter === "fav" && stars >= 4);
+    document.getElementById(`tile-${s.id}`).classList.toggle("hidden", !show);
+  }
+}
+
+function payload() {
+  return {
+    brand: BRAND,
+    updatedAt: new Date().toISOString(),
+    samples: SAMPLES.map((s, i) => ({ n: i + 1, id: s.id, name: s.name, category: s.cat, stars: ratings[s.id]?.stars || 0, note: ratings[s.id]?.note || "" })),
+  };
+}
+
+let saveTimer;
+function queueSave() {
+  setStatus("Saving…");
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(ratings)); } catch {}
+    try {
+      const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload()) });
+      if (!r.ok) throw new Error(r.status);
+      serverOK = true;
+      setStatus("Saved to lab-ratings.json");
+    } catch {
+      setStatus("Saved in this browser only. Run npm run lab", true);
+    }
+  }, 350);
+}
+
+function setRating(id, patch) {
+  ratings[id] = { stars: 0, note: "", ...ratings[id], ...patch };
+  syncUI(id);
+  updateProgress();
+  queueSave();
+}
+
+function syncUI(id) {
+  const tile = document.getElementById(`tile-${id}`);
+  tile.querySelector(".stars").innerHTML = starsHTML(id);
+  const tn = tile.querySelector(".note");
+  if (document.activeElement !== tn) tn.value = ratings[id]?.note || "";
+  if (current >= 0 && SAMPLES[current].id === id) {
+    document.getElementById("mStars").innerHTML = starsHTML(id);
+    const mn = document.getElementById("mNote");
+    if (document.activeElement !== mn) mn.value = ratings[id]?.note || "";
+  }
+}
+
+function buildGrid() {
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      const tl = timelines.get(e.target.dataset.id);
+      if (!tl) continue;
+      if (e.isIntersecting && current < 0) tl.play(); else tl.pause();
+    }
+  }, { rootMargin: "100px" });
+
+  SAMPLES.forEach((s, i) => {
+    const tile = document.createElement("article");
+    tile.className = "tile";
+    tile.id = `tile-${s.id}`;
+    tile.innerHTML = `<div class="frame" data-id="${s.id}" title="Watch large"></div>
+      <div class="meta">
+        <div class="meta-top"><span class="num">#${String(i + 1).padStart(2, "0")}</span><span class="cat">${s.cat}</span></div>
+        <div class="name">${s.name}</div>
+        <p class="desc">${s.desc}</p>
+        <div class="stars">${starsHTML(s.id)}</div>
+        <textarea class="note" rows="1" placeholder="Note (optional)">${ratings[s.id]?.note || ""}</textarea>
+      </div>`;
+    grid.appendChild(tile);
+    const frame = tile.querySelector(".frame");
+    timelines.set(s.id, mountSample(frame, s));
+    io.observe(frame);
+    frame.addEventListener("click", () => openModal(i));
+    tile.querySelector(".stars").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-star]");
+      if (!b) return;
+      const n = +b.dataset.star;
+      setRating(s.id, { stars: ratings[s.id]?.stars === n ? 0 : n });
+    });
+    tile.querySelector(".note").addEventListener("input", (e) => setRating(s.id, { note: e.target.value }));
+  });
+}
+
+/* Modal */
+let current = -1, modalTl = null;
+const modal = document.getElementById("modal");
+function openModal(i) {
+  current = (i + SAMPLES.length) % SAMPLES.length;
+  const s = SAMPLES[current];
+  timelines.forEach((tl) => tl.pause());
+  if (modalTl) modalTl.kill();
+  modalTl = mountSample(document.getElementById("mFrame"), s);
+  modalTl.play(0);
+  document.getElementById("mNum").textContent = `#${String(current + 1).padStart(2, "0")} of ${SAMPLES.length}`;
+  document.getElementById("mCat").textContent = s.cat;
+  document.getElementById("mName").textContent = s.name;
+  document.getElementById("mDesc").textContent = s.desc;
+  document.getElementById("mStars").innerHTML = starsHTML(s.id);
+  document.getElementById("mNote").value = ratings[s.id]?.note || "";
+  modal.classList.add("open");
+}
+function closeModal() {
+  if (modalTl) { modalTl.kill(); modalTl = null; }
+  document.getElementById("mFrame").innerHTML = "";
+  modal.classList.remove("open");
+  current = -1;
+  // resume tiles currently on screen
+  document.querySelectorAll(".grid .frame").forEach((f) => {
+    const r = f.getBoundingClientRect();
+    if (r.bottom > 0 && r.top < innerHeight) timelines.get(f.dataset.id).play();
+  });
+}
+document.getElementById("mPrev").onclick = () => openModal(current - 1);
+document.getElementById("mNext").onclick = () => openModal(current + 1);
+document.getElementById("mClose").onclick = closeModal;
+modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
+document.getElementById("mStars").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-star]");
+  if (!b) return;
+  const id = SAMPLES[current].id, n = +b.dataset.star;
+  setRating(id, { stars: ratings[id]?.stars === n ? 0 : n });
+});
+document.getElementById("mNote").addEventListener("input", (e) => setRating(SAMPLES[current].id, { note: e.target.value }));
+document.addEventListener("keydown", (e) => {
+  if (current < 0 || e.target.tagName === "TEXTAREA") return;
+  if (e.key === "Escape") closeModal();
+  else if (e.key === "ArrowRight") openModal(current + 1);
+  else if (e.key === "ArrowLeft") openModal(current - 1);
+  else if (/^[0-5]$/.test(e.key)) setRating(SAMPLES[current].id, { stars: +e.key });
+});
+
+/* Filters */
+document.querySelectorAll(".chip[data-f]").forEach((c) => c.addEventListener("click", () => {
+  filter = c.dataset.f;
+  document.querySelectorAll(".chip[data-f]").forEach((x) => x.setAttribute("aria-pressed", String(x === c)));
+  applyFilter();
+}));
+
+/* Boot */
+(async () => {
+  try {
+    const r = await fetch(API);
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    for (const s of j.samples || []) ratings[s.id] = { stars: s.stars || 0, note: s.note || "" };
+    serverOK = true;
+    setStatus(j.samples ? "Loaded saved ratings" : "Ready");
+  } catch {
+    try { ratings = JSON.parse(localStorage.getItem(LS_KEY)) || {}; } catch {}
+    setStatus("Offline: ratings stay in this browser. Run npm run lab", true);
+  }
+  await Promise.all([
+    document.fonts.load('300 46px "DM Sans"'), document.fonts.load('600 46px "DM Sans"'),
+    document.fonts.load('700 88px "DM Sans"'), document.fonts.load('400 100px "DM Serif Display"'),
+    document.fonts.load('italic 400 100px "DM Serif Display"'),
+  ]).catch(() => {});
+  buildGrid();
+  updateProgress();
+})();
+</script>
+</body>
+</html>

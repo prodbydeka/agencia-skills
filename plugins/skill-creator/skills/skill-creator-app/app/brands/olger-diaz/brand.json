@@ -1,0 +1,106 @@
+{
+  "name": "Olger Díaz",
+  "product": "Método GEM",
+  "tagline": "Educación Financiera",
+  "language": "es",
+  "source": "https://olgerdiaz.com/ (CSS custom properties + computed styles, pulled 2026-11-26)",
+  "colors": {
+    "blue": "#4A8FC2",
+    "blueDark": "#2D6A96",
+    "slate": "#2C3A47",
+    "black": "#111418",
+    "greyText": "#7A8694",
+    "greyLine": "#E0E3E8",
+    "greyBg": "#F2F3F5",
+    "white": "#FFFFFF"
+  },
+  "tints": {
+    "blueSoft": "#EAF3FB",
+    "blue": "#D6EAF8",
+    "slate": "#D8DDE3",
+    "teal": "#D5EEE9",
+    "yellow": "#FEF3CD"
+  },
+  "roles": {
+    "background": "greyBg",
+    "surface": "white",
+    "headline": "slate",
+    "headlineAccent": "blue",
+    "body": "greyText",
+    "strongText": "black",
+    "accent": "blue",
+    "accentOnTint": "blueDark",
+    "divider": "greyLine"
+  },
+  "fonts": {
+    "display": {
+      "family": "DM Serif Display",
+      "fallback": "serif",
+      "weights": [
+        400
+      ],
+      "styles": [
+        "normal",
+        "italic"
+      ],
+      "use": "Headlines. Site sets them tight: letter-spacing about -0.03em, line-height 1.05."
+    },
+    "body": {
+      "family": "DM Sans",
+      "fallback": "sans-serif",
+      "weights": [
+        300,
+        400,
+        500,
+        600
+      ],
+      "use": "Everything else. 300 for long body text, 600 for card titles and the wordmark, 600-700 uppercase with wide tracking for eyebrows/tags."
+    },
+    "googleFontsUrl": "https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=DM+Serif+Display:ital@0;1&display=swap"
+  },
+  "styles": {
+    "headline": "DM Serif Display, slate; second line or key phrase in blue (e.g. 'Olger Díaz' / 'Método GEM')",
+    "wordmark": "DM Sans 600: 'Olger Díaz' in slate + ' · GEM' in blue, beside the logo mark",
+    "eyebrow": "DM Sans 600, uppercase, letter-spacing ~0.09em, blueDark on blueSoft tint, fully rounded pill",
+    "tag": "DM Sans 700, uppercase, letter-spacing ~0.06em, blueDark on blue tint, 4px radius",
+    "card": "white surface on greyBg, greyLine 1px border, soft rounded corners"
+  },
+  "logo": {
+    "mark": "logo-mark.svg",
+    "description": "Rounded greyBg square with a tilted blue card and a small slate square"
+  },
+  "motion": {
+    "source": "Brand Lab ratings, 2026-11-27 (brand/olger-diaz/lab-ratings.json)",
+    "favourites": [
+      "highlight-swipe",
+      "logo-assemble",
+      "stat-counter",
+      "split-reveal",
+      "typewriter",
+      "hook-progress"
+    ],
+    "liked": [
+      "serif-rise",
+      "eyebrow-pop",
+      "blur-focus",
+      "quote-card"
+    ],
+    "okay": [
+      "caption-pop",
+      "step-list",
+      "chart-grow"
+    ],
+    "avoid": [
+      "card-stack"
+    ],
+    "skipped (not yet seen, not a no)": [
+      "karaoke-captions",
+      "lower-third",
+      "tag-ticker",
+      "kinetic-stack",
+      "tilted-cards",
+      "cta-endcard"
+    ],
+    "feel": "Calm, editorial, serif-led. Clean masked reveals and one precise accent move (highlight, counter, panel lift). Avoid busy multi-card layouts."
+  }
+}

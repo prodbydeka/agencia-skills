@@ -820,16 +820,24 @@ function renderScript(sc) {
       <div class="links"><a class="chip" href="${String(r.style).startsWith("skill:") ? "#/library" : `#/p/${enc(r.style)}`}">Estilo ${esc(r.styleName)} →</a>${r.brand ? `<span class="chip">Marca: ${esc(r.brand)}</span>` : ""}</div>
     </div></div>`;
   const auto = state.auto?.running?.key === `script:${sc.id}` ? state.auto.running : null;
+  const autoOn = Boolean(state.auto?.enabled && state.auto?.claude);
   const wait = sc.status === "waiting_ai" && auto ? `<div class="card action"><div>
       <div class="label">Claude trabajando · ${sc.revision ? "Revisar guion" : "Escribir guion"}</div>
       <h2>${sc.revision ? "Aplicando tus cambios" : "Escribiendo el guion"}</h2>
       ${progBox(sc.revision ? "revision.claude" : "script.claude", PROC[sc.revision ? "revision.claude" : "script.claude"], auto.startedAt)}
       ${sc.revision ? `<p class="muted" style="margin:8px 0 0">Cambios pedidos: “${esc(sc.revision.notes)}”</p>` : ""}</div><div></div></div>`
+    : sc.status === "waiting_ai" && autoOn && !sc.autoFailed ? `<div class="card action"><div>
+      <div class="label">Claude automático · ${sc.revision ? "Revisar guion" : "Escribir guion"}</div>
+      <h2>${sc.revision ? "Aplicando tus cambios" : "Escribiendo el guion"}</h2>
+      <p class="muted" style="margin:6px 0 0">${state.auto?.running ? `Claude automático está terminando otro paso (${esc(state.auto.running.label)}); este sigue después, solo.` : "Claude automático lo empieza en unos segundos. No tienes que pegar nada."}</p>
+      ${sc.revision ? `<p class="muted" style="margin:6px 0 0">Cambios pedidos: “${esc(sc.revision.notes)}”</p>` : ""}</div><div></div></div>`
     : sc.status === "waiting_ai" ? `<div class="card action ai"><div>
       <div class="label" style="color:#8A5A0E">Turno de Claude · ${sc.revision ? "Revisar guion" : "Escribir guion"}</div>
       <h2>${sc.revision ? "Aplicando tus cambios" : "Escribiendo el guion"}</h2>
-      ${sc.revision ? `<p class="muted" style="margin:6px 0 0">Cambios pedidos: “${esc(sc.revision.notes)}”</p>` : `<p class="muted" style="margin:6px 0 0">Claude va a leer la estructura del estilo, las transcripciones de los videos de referencia y tus respuestas. Pega esto en Claude Code:</p>`}
-      <div class="prompt">${esc(sc.prompt)}</div></div>${copyBtn(sc.prompt, "Copiar", "btn btn-dark btn-sm")}</div>` : "";
+      ${sc.revision ? `<p class="muted" style="margin:6px 0 0">Cambios pedidos: “${esc(sc.revision.notes)}”</p>` : ""}
+      ${sc.autoFailed ? `<p class="errmsg">Claude automático no terminó este guion. Reintenta o pega el prompt en Claude Code.</p>`
+        : `<p class="muted" style="margin:6px 0 0">${state.auto?.claude ? "Enciende “Claude automático” en la barra lateral para que lo haga solo, o pega esto en Claude Code:" : "Pega esto en Claude Code (o instala el CLI de Claude para que la app lo haga sola):"}</p>`}
+      <div class="prompt">${esc(sc.prompt)}</div></div><div class="btnrow">${sc.autoFailed && autoOn ? `<button class="btn btn-sm" id="scriptRetry">Reintentar con Claude</button>` : ""}${copyBtn(sc.prompt, "Copiar", "btn btn-dark btn-sm")}</div></div>` : "";
   const brief = `<details class="card" style="margin-bottom:18px"><summary class="label" style="cursor:pointer">Tus respuestas</summary>
     <dl class="brief">${[["De qué es", r.topic], ["De qué trata", r.about], ["Puntos clave", r.keyPoints], ["Audiencia", r.audience], ["Objetivo", r.goal], ["Tono", (r.tone || []).join(", ")], ["Duración", r.duration], ["Versiones", r.variants], ["Material", (r.assets || []).join(", ")], ["Escenas", r.scenes], ["CTA", [r.ctaType, r.ctaDetail].filter(Boolean).join(" · ")], ["Evitar", r.avoid], ["Fuente", r.source], ["Quién habla", r.speaker]].filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${md(v)}</dd>`).join("")}</dl></details>`;
   const s = sc.script;
@@ -847,7 +855,12 @@ function renderScript(sc) {
   refreshLogs();
   const rb = $("#reviseBtn");
   if (rb) rb.onclick = async () => {
-    try { await post(`/api/scripts/${enc(sc.id)}/revise`, { notes: $("#reviseNotes").value }); toast("Listo. Pega el prompt en Claude Code."); poll(true); }
+    try { await post(`/api/scripts/${enc(sc.id)}/revise`, { notes: $("#reviseNotes").value }); toast(state.auto?.enabled && state.auto?.claude ? "Listo. Claude automático aplica los cambios." : "Listo. Pega el prompt en Claude Code."); poll(true); }
+    catch (e) { toast(e.message); }
+  };
+  const sr = $("#scriptRetry");
+  if (sr) sr.onclick = async () => {
+    try { await post(`/api/scripts/${enc(sc.id)}/auto-retry`); toast("Claude lo vuelve a intentar en unos segundos."); poll(true); }
     catch (e) { toast(e.message); }
   };
   const cs = $("#copyScript");
@@ -948,7 +961,9 @@ async function poll(force = false) {
       const busy = document.activeElement?.tagName === "SELECT" || (document.activeElement?.id === "pasteLinks" && document.activeElement.value);
       if ((force || sig !== state.sig) && !busy) { state.sig = sig; renderProject(p); } else refreshLogs();
     } else if (r.startsWith("#/scripts/") && !r.startsWith("#/scripts/new")) {
-      const sc = await api(`/api/scripts/${enc(decodeURIComponent(r.slice(10)))}`);
+      // refresh the Claude automático state too: the card turns into a progress bar when its job starts
+      const [sc, auto] = await Promise.all([api(`/api/scripts/${enc(decodeURIComponent(r.slice(10)))}`), api("/api/auto").catch(() => state.auto)]);
+      state.auto = auto;
       // the running Claude job is part of the signature: the card turns into a progress bar when it starts
       const sig = JSON.stringify(sc) + (state.auto?.running?.key || "");
       state.script = sc;

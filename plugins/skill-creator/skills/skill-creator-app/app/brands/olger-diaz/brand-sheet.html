@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Olger Díaz Brand Sheet</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Serif+Display:ital@0;1&display=swap">
+<style>
+  :root {
+    --blue: #4A8FC2; --blue-dark: #2D6A96; --slate: #2C3A47; --black: #111418;
+    --grey-text: #7A8694; --grey-line: #E0E3E8; --grey-bg: #F2F3F5; --white: #FFFFFF;
+    --t-blue-soft: #EAF3FB; --t-blue: #D6EAF8; --t-slate: #D8DDE3; --t-teal: #D5EEE9; --t-yellow: #FEF3CD;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--grey-bg); color: var(--grey-text); font: 300 16px/1.6 "DM Sans", sans-serif; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 40px 16px 80px; }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 40px; }
+  .wordmark { font-weight: 600; color: var(--slate); }
+  .wordmark span { color: var(--blue); }
+  .eyebrow { display: inline-block; background: var(--t-blue-soft); color: var(--blue-dark); font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; padding: 6px 14px; border-radius: 100px; }
+  h1 { font: 400 clamp(36px, 7vw, 64px)/1.05 "DM Serif Display", serif; letter-spacing: -0.03em; color: var(--slate); margin: 16px 0 8px; }
+  h1 span { color: var(--blue); }
+  h2 { font: 600 13px/1 "DM Sans", sans-serif; letter-spacing: 1px; text-transform: uppercase; color: var(--blue-dark); margin: 48px 0 16px; }
+  .card { background: var(--white); border: 1px solid var(--grey-line); border-radius: 16px; padding: 24px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .sw { background: var(--white); border: 1px solid var(--grey-line); border-radius: 12px; overflow: hidden; }
+  .sw i { display: block; height: 80px; }
+  .sw div { padding: 10px 12px; font-size: 13px; line-height: 1.4; }
+  .sw b { display: block; color: var(--black); font-weight: 600; }
+  code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+  .type-row { display: grid; grid-template-columns: 140px 1fr; gap: 16px; align-items: baseline; padding: 16px 0; border-top: 1px solid var(--grey-line); }
+  .type-row:first-child { border-top: 0; }
+  .meta { font-size: 12px; }
+  .tag { display: inline-block; background: var(--t-blue); color: var(--blue-dark); font-size: 10px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; padding: 3px 8px; border-radius: 4px; }
+  @media (max-width: 600px) { .type-row { grid-template-columns: 1fr; gap: 4px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#F2F3F5"/><rect x="6" y="9" width="14" height="17" rx="3" fill="#4A8FC2" transform="rotate(-8 6 9)"/><rect x="18" y="15" width="8" height="8" rx="2" fill="#2C3A47"/></svg>
+    <div class="wordmark">Olger Díaz <span>· GEM</span></div>
+  </header>
+
+  <span class="eyebrow">✦ Brand sheet</span>
+  <h1>Olger Díaz<br><span>Método GEM</span></h1>
+  <p>Colours and type pulled from olgerdiaz.com. Source of truth: <code>brand.json</code>.</p>
+
+  <h2>Core colours</h2>
+  <div class="grid">
+    <div class="sw"><i style="background:#4A8FC2"></i><div><b>Blue</b><code>#4A8FC2</code><br>Accent, headline highlight</div></div>
+    <div class="sw"><i style="background:#2D6A96"></i><div><b>Blue Dark</b><code>#2D6A96</code><br>Text on blue tints</div></div>
+    <div class="sw"><i style="background:#2C3A47"></i><div><b>Slate</b><code>#2C3A47</code><br>Headlines</div></div>
+    <div class="sw"><i style="background:#111418"></i><div><b>Black</b><code>#111418</code><br>Strong text</div></div>
+    <div class="sw"><i style="background:#7A8694"></i><div><b>Grey Text</b><code>#7A8694</code><br>Body copy</div></div>
+    <div class="sw"><i style="background:#E0E3E8"></i><div><b>Grey Line</b><code>#E0E3E8</code><br>Borders, dividers</div></div>
+    <div class="sw"><i style="background:#F2F3F5"></i><div><b>Grey BG</b><code>#F2F3F5</code><br>Page background</div></div>
+    <div class="sw"><i style="background:#FFFFFF"></i><div><b>White</b><code>#FFFFFF</code><br>Cards, surfaces</div></div>
+  </div>
+
+  <h2>Tints</h2>
+  <div class="grid">
+    <div class="sw"><i style="background:#EAF3FB"></i><div><b>Blue Soft</b><code>#EAF3FB</code><br>Eyebrow pill</div></div>
+    <div class="sw"><i style="background:#D6EAF8"></i><div><b>Blue Tint</b><code>#D6EAF8</code><br>Tags, icons</div></div>
+    <div class="sw"><i style="background:#D8DDE3"></i><div><b>Slate Tint</b><code>#D8DDE3</code><br>Icon tile</div></div>
+    <div class="sw"><i style="background:#D5EEE9"></i><div><b>Teal Tint</b><code>#D5EEE9</code><br>Icon tile</div></div>
+    <div class="sw"><i style="background:#FEF3CD"></i><div><b>Yellow Tint</b><code>#FEF3CD</code><br>Icon tile (free)</div></div>
+  </div>
+
+  <h2>Typography</h2>
+  <div class="card">
+    <div class="type-row"><div class="meta">DM Serif Display<br>400 · −0.03em</div><div style="font:400 44px/1.05 'DM Serif Display',serif;letter-spacing:-.03em;color:var(--slate)">Tu dinero, <span style="color:var(--blue)">con método</span></div></div>
+    <div class="type-row"><div class="meta">DM Serif Display<br>400 italic</div><div style="font:italic 400 32px/1.1 'DM Serif Display',serif;color:var(--slate)">Patrimonio a largo plazo</div></div>
+    <div class="type-row"><div class="meta">DM Sans 600</div><div style="font-weight:600;font-size:18px;color:var(--slate)">Acompañamiento de Finanzas</div></div>
+    <div class="type-row"><div class="meta">DM Sans 300</div><div>Un sistema para profesionales que quieren tomar el control de su dinero y construir patrimonio a largo plazo.</div></div>
+    <div class="type-row"><div class="meta">DM Sans 700 caps</div><div><span class="tag">Disponible</span> &nbsp; <span class="eyebrow">✦ Educación financiera</span></div></div>
+  </div>
+</div>
+</body>
+</html>

@@ -18,6 +18,8 @@ Shared through the agency marketplace (plugin `skill-creator`). Each person runs
 
 **Update.** If `skill-creator/VERSION` is older than this skill folder's `app/VERSION`, copy `app/` over `skill-creator/` again. Only code is replaced; never touch `skill-creator/projects/`, `scripts/`, `edits/`, `.data/` or `config.local.json` (the user's data). Restart the app (stop its `py/sc.py` / `py/editor.py` workers too, or a step can run twice).
 
+**Team brands.** `app/brands/<slug>/` carries the agency's brands (brand.json, logos, guiones, business context). On start the app copies them into the project's `brand/` folder: new files are added and files changed locally are never overwritten (`brand/<slug>/.bundled.json`). They then show up in EDITOR and SCRIPT CREATOR. The owner refreshes them with `zsh skill-creator/mac/bundle-brands.sh <plugin>/skills/skill-creator-app/app` before a release.
+
 **EDITOR (raw footage → finished edit with a style skill).** Lives in the same app (tab EDITOR); its Claude steps are in the sibling skill `editor-app` of this plugin. It needs a Remotion project: the app writes `src/EditorCompositions.tsx`, so `src/Root.tsx` must import it once (`import { EditorCompositions } from "./EditorCompositions";` and `<EditorCompositions />` inside the root fragment); offer to add that the first time. Styles come from `.claude/skills/*` plus `app/styles.json` (format, input, silence cutting per style).
 
 **Google login** is off by default (the app only listens on localhost). It turns on only if the user sets `googleClientId` and `allowedEmails` in `skill-creator/config.local.json`.

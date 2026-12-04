@@ -332,6 +332,7 @@ function scriptView(id) {
     script: readJSON(path.join(d, "script.json")),
     revision: readJSON(path.join(d, "revision.json")),
     history: readJSON(path.join(d, "history.json"), []),
+    autoFailed: exists(path.join(d, "auto_failed")) ? fs.readFileSync(path.join(d, "auto_failed"), "utf8") : null,
     prompt: exists(path.join(d, "revision.json")) ? `Corre SCRIPT CREATOR, revisar guion ${id}` : `Corre SCRIPT CREATOR, guion ${id}`,
   };
 }
@@ -441,6 +442,38 @@ function autoTick() {
     return;
   }
 }
+
+// Brands shared with the team travel inside the plugin (app/brands/<slug>/). On start they are copied into the
+// project's brand/ folder: new files are added, files the team changed locally are never overwritten
+// (brand/<slug>/.bundled.json remembers the hash of what was copied last time).
+function syncBundledBrands() {
+  const src = path.join(APP, "brands");
+  if (!exists(src) || path.resolve(src) === path.resolve(ROOT, "brand")) return;
+  const sha = (f) => crypto.createHash("sha1").update(fs.readFileSync(f)).digest("hex");
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
+  let added = 0, updated = 0;
+  for (const slug of fs.readdirSync(src)) {
+    const from = path.join(src, slug);
+    if (!fs.statSync(from).isDirectory()) continue;
+    const to = path.join(ROOT, "brand", slug);
+    const manPath = path.join(to, ".bundled.json");
+    const man = readJSON(manPath, {});
+    for (const f of walk(from)) {
+      const rel = path.relative(from, f);
+      const dest = path.join(to, rel);
+      const h = sha(f);
+      if (!exists(dest)) { fs.mkdirSync(path.dirname(dest), { recursive: true }); fs.copyFileSync(f, dest); man[rel] = h; added++; }
+      else if (man[rel] && man[rel] !== h && sha(dest) === man[rel]) { fs.copyFileSync(f, dest); man[rel] = h; updated++; } // untouched locally
+    }
+    fs.mkdirSync(to, { recursive: true });
+    writeJSON(manPath, man);
+  }
+  for (const f of ["editing-rules.json"]) {
+    if (exists(path.join(src, f)) && !exists(path.join(ROOT, "brand", f))) fs.copyFileSync(path.join(src, f), path.join(ROOT, "brand", f));
+  }
+  if (added || updated) console.log(`Marcas del equipo: ${added} archivo(s) nuevos, ${updated} actualizados en brand/`);
+}
+try { syncBundledBrands(); } catch (e) { console.error("marcas:", e.message); }
 
 function listBrands() {
   // brand/<slug>/brand.json in the video project that holds skill-creator/ (optional)
@@ -650,6 +683,11 @@ http.createServer(async (req, res) => {
           const b = await readBody(req);
           if (!String(b.notes || "").trim()) return send(res, 400, { error: "Escribe qué quieres cambiar." });
           writeJSON(path.join(sdir(id), "revision.json"), { notes: String(b.notes), at: new Date().toISOString(), by: user?.email || "local" });
+          fs.rmSync(path.join(sdir(id), "auto_failed"), { force: true }); // a new request gets a fresh automatic try
+          return send(res, 200, scriptView(id));
+        }
+        if (parts[3] === "auto-retry" && req.method === "POST") {
+          fs.rmSync(path.join(sdir(id), "auto_failed"), { force: true });
           return send(res, 200, scriptView(id));
         }
         if (parts[3] === "choose" && req.method === "POST") {

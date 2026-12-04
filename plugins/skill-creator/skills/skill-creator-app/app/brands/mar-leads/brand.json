@@ -1,0 +1,37 @@
+{
+  "slug": "mar-leads",
+  "name": "MarLeads",
+  "createdAt": "2026-11-28",
+  "language": "es",
+  "offer": "Método Smart Content (estrategia de contenido, grabación, edición y campañas para negocios)",
+  "style": "ig-viral (also minimal-viral v1/v2)",
+  "status": "Brand palette, font and logo read from marleadscr.com on 2026-11-29.",
+  "colors": {
+    "ink": "#222222",
+    "navy": "#244B78",
+    "muted": "#3D5060",
+    "mint": "#CAFFDB",
+    "periwinkle": "#95BAFA",
+    "gradient": "linear-gradient(112deg, #D3F9E5, #B7D6FA 70%, #A6C5FA)",
+    "bgLight": "#F5FBFA",
+    "bgDark": "#071219",
+    "mintOnDark": "#61F5D1",
+    "inkOnDark": "#F2F8F7"
+  },
+  "fonts": {
+    "brand": "Manrope 800 (tracking about -4%)",
+    "labels": "monospace caps, wide tracking",
+    "igviral": "Creato Display + Apple Garamond Italic"
+  },
+  "footage": {
+    "set": "navy curtain, teal sweater, three camera setups (standing, overhead desk, seated close)"
+  },
+  "site": "https://marleadscr.com/",
+  "logo": {
+    "tile": "public/marleads-ig/marleads-logo.jpg (520 px, gradient tile)",
+    "mark": "public/marleads-ig/ml-negro.png (520 px, black ML. mark on transparent)"
+  },
+  "contact": {
+    "whatsapp": "+506 6148 3314"
+  }
+}

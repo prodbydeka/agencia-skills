@@ -1,0 +1,58 @@
+{
+  "appliesTo": "every video edit, every brand",
+  "savedAt": "2026-11-27",
+  "rules": [
+    {
+      "id": "captions",
+      "rule": "Captions show 3 words at a time at most. No bouncing, no wobbling.",
+      "implement": "maxWordsOnScreen: 3; words swap with a hard cut; no scale/rotate/position animation on caption text"
+    },
+    {
+      "id": "font",
+      "rule": "No italic edit font. Use TikTok Classic, or the brand font.",
+      "implement": "fontStyle: normal everywhere; captions in TikTok Classic or brand body font"
+    },
+    {
+      "id": "real-visuals",
+      "rule": "No emojis or stock icons. Show the real thing: a screenshot, a real photo, or the app's real logo.",
+      "implement": "no emoji glyphs, no icon sets; use files from public/screen-recordings, public/images, or official logos"
+    },
+    {
+      "id": "gaps",
+      "rule": "Cut every gap over 0.1 seconds.",
+      "implement": "maxSilenceMs: 100 between words"
+    },
+    {
+      "id": "no-scale-pop",
+      "rule": "Nothing pops in by scaling up. The default is a hard cut. Only animate something in when the move means something.",
+      "implement": "default entrance: none (cut); never animate scale from <1 to 1 as an entrance"
+    },
+    {
+      "id": "square",
+      "rule": "Square corners on every box and image.",
+      "implement": "borderRadius: 0 on all boxes, cards, pills, images, video frames"
+    }
+  ],
+  "refinements": [
+    {
+      "id": "captions-one-line",
+      "rule": "Captions smaller with tight letter-spacing, always on one line, never two.",
+      "implement": "~60px DM Sans 700, letterSpacing -0.02em, white-space nowrap, shrink to fit 960px"
+    },
+    {
+      "id": "titles-text-only",
+      "rule": "Titles over footage are text only: no white card behind them.",
+      "implement": "white text + soft top scrim/shadow; keep highlight marker, eyebrow tags, square shapes"
+    },
+    {
+      "id": "motion",
+      "rule": "Title changes and graphics get a bit more movement, with motion blur where needed.",
+      "implement": "slide/mask reveals in and out with directional motion blur; still no scale-up entrances"
+    },
+    {
+      "id": "sfx",
+      "rule": "Add subtle sound effects.",
+      "implement": "public/sound pack: whoosh on title moves, keyboard click on typing/ticks, riser under chart; low under the voice"
+    }
+  ]
+}
