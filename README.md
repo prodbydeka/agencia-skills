@@ -13,6 +13,7 @@ En Claude Code:
 /plugin install skill-creator@agencia-skills
 /plugin install animated-viral@agencia-skills
 /plugin install yt-prem@agencia-skills
+/plugin install apple-look-viral@agencia-skills
 ```
 
 Luego en `/plugin` → Marketplaces → agencia-skills, activa **auto-update**.
@@ -26,6 +27,7 @@ Luego en `/plugin` → Marketplaces → agencia-skills, activa **auto-update**.
 | `skill-creator` | App local SKILL CREATOR: entrena un estilo nuevo desde un creador de referencia (IG, TikTok o YouTube) o desde tu propio material, crea guiones con SCRIPT CREATOR y edita brutos con EDITOR | "instala SKILL CREATOR" / "abre SKILL CREATOR" |
 | `animated-viral` | Historias animadas estilo @uncristianoinquieto: escenas dibujadas en código con luz y cámara continua, voz en off latinoamericana (ElevenLabs), captions con caja de selección, badges, sellos, mapas | "haz un reel Animated Viral sobre…" |
 | `yt-prem` | Vlogs largos de YouTube en 16:9 estilo Daniel Dalen: subtítulos en minúscula con caja negra, títulos amarillos ultra condensados para hora y lugar, nombre partido en el cold open, ventana redondeada, light leak + flash | "edítalo en estilo YT PREM" |
+| `apple-look-viral` | Anuncios de producto estilo keynote de Apple, sin persona a cámara: frase chica centrada con la palabra clave en azul, fondos etéreos y navy, vidrio 3D, iPhones con UI real, pills, contadores con eco, cursor y end card con logo | "edítalo en estilo Apple look viral" |
 
 La primera vez que uses `ig-viral` en un proyecto, Claude copia el kit de Remotion y la fuente Creato Display al proyecto. Apple Garamond no se incluye por licencia: si la tienes instalada se usa, si no, el kit usa EB Garamond.
 
