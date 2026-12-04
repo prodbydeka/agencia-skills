@@ -1,0 +1,241 @@
+{
+  "overview": "Look de keynote/anuncio de Apple aplicado a marcas de producto, apps y fintech: motion design 3D limpio, sin persona a cámara. La voz en off (o solo música) la cargan la tipografía y los objetos.\n\n- **Tipografía:** una sola familia sans por video, sin serif. Tres familias reales: **SF Pro Display** (reels Apple: iPhone 16e, Apple Music; texto grande alineado a la izquierda, tracking cerrado), **Poppins** SemiBold/Bold (reels fintech GatesFX, broker azul, prop firm: geométrica y redonda) y una grotesca apretada tipo **Helvetica Neue / SF Pro con tracking negativo** (APVULIA, Pinterest, Gemini). Sustitutos gratis: **Inter / Inter Tight** para SF Pro, **Poppins** (Google Fonts) tal cual. Itálica pesada solo en los reels 'creator' (r19, r20).\n- **Cuatro mundos de fondo:** (1) **degradado blanco-azulado** etéreo (#EDF4FE arriba → #C1D5FC, manchas azul #234FCC difuminadas en una esquina); (2) **azul noche / negro** (#06101D–#0B111C) con halos de luz azul, arcos tipo eclipse cian y rayas diagonales de luz; (3) **gris Apple #F5F5F7** o blanco puro / negro puro (reels Apple); (4) **color de marca plano** a pantalla completa (verde Cashably #175232, morado #4A00B4, azul eléctrico #1B26F4, rojo Pinterest #AD001D) solo para la marca y el cierre.\n- **Paleta:** casi monocroma por video: blanco + negro + UN acento de marca (azul #1454E7 es el dominante del set). Rojo #CF001C solo para la palabra de negación ('isn't'). Naranja #F47E30 / amarillo #F5991B solo en los reels de creador.\n- **Hábitos firma:** texto MUY pequeño y centrado (≈40 px en 1080) con muchísimo aire; una palabra clave en el color de acento; objetos de vidrio 3D (logos, tarjetas, monedas, pills) con borde brillante y glow; iPhone/UI flotando en perspectiva; números grandes dentro de tarjetas; todo entra con blur + desplazamiento corto y sale desenfocándose; cierre con logo de la marca sobre su color. Ritmo medio del set: ~21 s, ~100 palabras/min, 1 cambio visual cada ~2.6 s (22.7 cambios/min) aunque casi sin cortes duros (11.7 cortes/min): la escena se transforma en vez de cortar.",
+  "categories": [
+    {
+      "id": "01",
+      "name": "On Screen Text (Captions)",
+      "added": false,
+      "makeup": "No hay caption tipo subtítulo: la frase dicha aparece **sola en el centro** de un fondo vacío, 1–2 líneas, y se reemplaza por la siguiente. Variantes: (a) frase diminuta negra con la palabra clave en azul ('More **opportunity**', 'This is the **future of trading.**'); (b) palabra de negación en rojo ('This **isn't** just another broker.'); (c) dos líneas, la de abajo en azul con subrayado ('and access to the platforms / **traders actually want**'); (d) jerarquía chica-grande en oscuro: 'They give you / **The funds** / you focus on / **trading**' con la palabra grande en azul y la chica en blanco; (e) titular de 2 líneas arriba en grotesca apretada ('The U.S. stock market just / dumped over 9.5% in two days'); (f) una palabra blanca sola sobre negro ('Time', 'simple prompts'); (g) CTA abajo bajo tarjetas ('Comment \"Cool\" to get the project file').",
+      "fonts": "**Poppins SemiBold** en los reels fintech claros (r1, r2: 'Why do traders choose', 'More rewards'); **Poppins Medium** en r3 ('The funds' grande). **SF Pro Display / Helvetica Neue Medium con tracking -3 a -5%** en r4 y r14. Palabra clave en el mismo peso (o uno más) y en color, no en otra familia. En r3 la palabra clave es ~2× el tamaño de la frase. Sin mayúsculas sostenidas, sin itálica, sin sombra.",
+      "colors": "Texto negro #000409 sobre degradado claro #EDF4FE → #C1D5FC; acento azul **#1454E7**; negación roja **#CF001C**; texto blanco #FFFFFF sobre navy #0B111C / #06101D; palabra grande azul #3454ED en r3; gris #3E4551 → #00091A en el fondo de r4.",
+      "sizes": "En 1080×1920: frase chica **~38–44 px** (alto de mayúscula ~30 px), una línea completa ocupa ~65% del ancho ('This isn't just another broker.' ≈ 700 px). Va centrada en **~49–51% de la altura**, exactamente al medio. En r3 la palabra grande ~85–95 px y la frase chica ~40 px, en bloque de 4 líneas entre 15% y 75% de la altura alrededor de un objeto. Máximo ~6 palabras por pantalla; cada frase dura 0.8–2 s. Patrón: ~85–90% de la pantalla vacía; la palabra que vende (rewards, future, funds) siempre en el acento.",
+      "palette": [
+        "#000409",
+        "#1454E7",
+        "#CF001C",
+        "#EDF4FE",
+        "#C1D5FC",
+        "#0B111C",
+        "#3454ED",
+        "#FFFFFF"
+      ]
+    },
+    {
+      "id": "02",
+      "name": "B-Roll + Text",
+      "added": false,
+      "makeup": "B-roll casi siempre **de producto, no de personas**: mano real sosteniendo un iPhone sobre fondo gris liso (r5: buscador de fotos, Clean Up, Image Playground, Mail); iPhone real sobre mesa con una burbuja de vidrio iridiscente en pantalla ('Meet Wabi. The first personal software platform.'); macro de producto 3D (cámara SONY sobre degradado rojo-naranja, r17); en 16:9 (Pinterest) texto bold a la izquierda + mosaico de fotos a la derecha ('It's our biggest format yet', 'at the right time'), o texto blanco sobre footage de personas ('your videos'); post de Instagram como soporte de la frase (r20).",
+      "fonts": "El texto sobre b-roll usa la familia del video: **Helvetica Neue / Pin Sans Bold** en Pinterest (tracking -4%, interlineado 0.9), **SF Pro** dentro de la UI real del iPhone, itálica gruesa en r20 ('not by waiting for the **perfect** day'). El texto nunca compite: va en un bloque compacto en un lado.",
+      "colors": "Fondo de estudio gris claro #E6E7E9–#F0F1F2 para las manos con iPhone; rojo oscuro #490001 → naranja en SONY; Pinterest: texto gris oscuro #4F4D50 sobre blanco y blanco sobre footage; brillo morado del Image Playground.",
+      "sizes": "El teléfono ocupa ~55–70% del ancho, centrado, girado 5–15°; la mano entra desde abajo-derecha. En 16:9 el bloque de texto ocupa ~30% del ancho a la izquierda (≈130 px en 1920) y el mosaico el resto. Patrón: el b-roll muestra **la función que se nombra** en ese instante (dice 'Find photos' → buscador; 'Clean up' → dedo tocando la foto). Planos de 1.5–4 s, cámara casi quieta con push-in lento.",
+      "palette": [
+        "#E7EAEC",
+        "#281015",
+        "#906B5C",
+        "#4F4D50",
+        "#F7F9F9",
+        "#490001"
+      ]
+    },
+    {
+      "id": "03",
+      "name": "Illustrations + Text Animations",
+      "added": false,
+      "makeup": "Frase + **un ícono u objeto** que la ilustra, juntos en el mismo bloque. Variantes: (a) estilo Apple r5: ícono degradado chico arriba-izquierda + frase de 2–3 líneas grande ('Find photos.', 'Clean up photos.', 'Summarize. Prioritize.', 'And tap into ChatGPT.', candado Apple + 'Private. Secure.'), o la frase rodeada de emojis 3D ('Make Genmoji.'); (b) fintech claro r1: ícono 3D de vidrio azul detrás de la frase chica ('+' en 'Because we **give them more.**', apretón de manos en 'with our **Loyalty Program**'); (c) oscuro r3: 'You got the / **Skills**' + 'Prop Firms' sobre tarjeta glass con barras de monedas $; (d) creador r19/r20: memoji + 'You probably won't **believe** this...', tarjeta azul con íconos fx 'and not just as files...', tarjeta oscura con emoji fuego 'I've packed them all into a powerful', '?' de neón naranja detrás de un pill 'how to install ?', rayo + 'and enjoy editing at lightning speed!', reloj de bolsillo 3D + 'not by waiting for the **perfect** day'.",
+      "fonts": "r5: **SF Pro Display Medium**, ~100 px, alineado a la izquierda, interlineado ~0.95, punto final siempre ('Find photos.'). r1: **Poppins SemiBold** chica (~38 px) con la palabra clave en azul. r19: **SF Pro / Inter** Medium blanco con la palabra clave un peso más bold y más grande; r19–r20 usan **itálica pesada** (Helvetica Neue Bold Italic / SF Pro Heavy Italic) para el remate ('lightning speed!', 'perfect').",
+      "colors": "Apple: fondo **#F5F5F7**, texto **#030305**, íconos degradado naranja **#E38528** → rojo, ChatGPT naranja, Genmoji morado. Fintech: degradado #F1F7FE → #CFDDFB con objeto de vidrio azul #4F76C9 y texto azul #1454E7. Creador: tarjeta azul **#41A3F9**, tarjeta gris oscuro #2B2B2B, glow naranja **#F47E30** y amarillo **#F5C21B**, highlight magenta en 'perfect' sobre negro.",
+      "sizes": "r5: ícono ~70–80 px, a 9% del borde izquierdo (~100 px), justo sobre la primera línea con ~25 px de aire; bloque de texto entre **38% y 58% de la altura**, ~40–55% del ancho. r1: objeto ~300 px detrás o al lado de la frase centrada al 50%. Tarjetas de r19: ~300×300 px, radio ~40 px, centradas. Patrón: **una idea = un ícono + una frase corta con punto**; el ícono entra 2–4 frames antes que el texto. Nunca más de un objeto por pantalla salvo la nube de emojis.",
+      "palette": [
+        "#F5F5F7",
+        "#030305",
+        "#E38528",
+        "#1454E7",
+        "#4F76C9",
+        "#41A3F9",
+        "#F47E30",
+        "#FFFFFF"
+      ]
+    },
+    {
+      "id": "04",
+      "name": "Background + Text",
+      "added": false,
+      "makeup": "Tarjeta de texto a pantalla completa, sin objetos: solo fondo trabajado + frase. Variantes: (a) degradado blanco-azul con mancha azul abajo ('Let's be honest', 'No **crypto-only** restrictions' con opacidades alternadas, 'there's a better option.', '**upgrade** / the way you trade'); (b) azul marino con curvas de luz ('We're a / **Regulated Broker**' con eyebrow chico); (c) negro con dos arcos de eclipse cian ('If you want **regulation**'); (d) Apple: blanco con 'Apple Intelligence' en degradado arcoíris + 'on the new iPhone 16e', negro con 'Private. Secure. Period.', gris claro 'Greatest price.'; (e) palabra sola blanca/negra en negro/blanco ('This is', 'Time', 'Instead', 'Get your subscription'); (f) Pinterest 16:9: 'Big' gigante recortado por el borde + 'things are coming to video on Pinterest', 'Promoted Video at **max. width**' en rojo sobre tarjeta blanca; (g) 'action' morado con glow sobre violeta con objetos 3D desenfocados.",
+      "fonts": "Fintech: **Poppins SemiBold** (frase) y **Poppins Bold** para la palabra hero ('upgrade' ~2.5× la frase). Apple: **SF Pro Display Medium/Semibold** grande, alineado a la izquierda. r6 'This is': **SF Pro Display Bold**. r14: **SF Pro / Inter Medium** chico. Pinterest: grotesca **Pin Sans / Helvetica Neue Black** con tracking -5%. r20: itálica pesada con glow.",
+      "colors": "Degradado: blanco #F5F6F7 / #EDF4FE → azul medio **#5773BC** → azul **#234FCC** en la mancha; 'upgrade' azul **#3A62D0**. Navy **#06101D** con curvas #10151D. Eclipse: borde blanco #FEFFFF con halo cian **#498EBD**. Apple: negro **#000000**, gris **#131313**, blanco #FFFFFF, claro #F5F5F7; degradado Apple Intelligence azul #2F7BF6 → violeta #A050E8 → rojo #F0405A. Pinterest rojo **#AD001D**. Morado #4F0075 sobre #05000B.",
+      "sizes": "Frase chica ~38–48 px centrada a **~43–52% de la altura**; 'Regulated Broker' ~55 px con eyebrow 'We're a' ~22 px encima. Palabra hero 'upgrade' ~150 px, bloque de ~880 px de ancho. Apple: 3 líneas de ~100 px, margen izquierdo 9%, bloque entre 35% y 62%. 'This is' ~110 px centrado al 51%. Patrón: el fondo **es el diseño** (luz, eclipse, degradado) y respira (la mancha azul se mueve lento); 85–95% de la pantalla vacía; una sola frase por tarjeta de 1–2.5 s; se usa para el gancho, el giro ('there's a better option.') y la promesa.",
+      "palette": [
+        "#EDF4FE",
+        "#5773BC",
+        "#234FCC",
+        "#3A62D0",
+        "#06101D",
+        "#498EBD",
+        "#000000",
+        "#F5F5F7",
+        "#AD001D",
+        "#4F0075"
+      ]
+    },
+    {
+      "id": "05",
+      "name": "Text Animations",
+      "added": false,
+      "makeup": "Todas las animaciones son **de blur y desplazamiento**, nunca de rebote: (a) palabra que se transforma en UI (el texto 'More power' se encoge y se vuelve un pill azul); (b) número que entra con eco: 'Deposit Bonus 100%' duplicado y desenfocado detrás; (c) subrayado de garabato azul que se dibuja bajo la palabra clave; (d) salida con blur fuerte en la que las palabras se separan y suben ('This / is'); (e) letras que aparecen con fundido de izquierda a derecha y wipe con motion blur horizontal; (f) palabras que entran desde distintas direcciones, 'come in' rebotando con offset de baseline, tarjeta glass que gira en 3D con el texto encima; (g) flip 3D de palabras por la derecha y línea nueva que entra superpuesta a la anterior; (h) Apple: la segunda línea entra en gris y se oscurece a negro ('Find / photos.'); (i) letras verticales gigantes que corren ('MANAGE ANYTHING'); (j) 'Big' que escala hasta salirse del cuadro; (k) creador: itálica que entra rápido debajo ('FX Console!'), 'Boom' con degradado y glow, palabra seleccionada con caja de highlight y cursor ('succes'), zoom con blur sobre calendario ('you start'); (l) logo que se arma desde trazos.",
+      "fonts": "Las mismas familias del video (Poppins / SF Pro / grotesca apretada). La animación nunca cambia la fuente: cambia opacidad, blur, color (gris → negro) o tamaño.",
+      "colors": "Blur con la misma paleta; el eco del número en azul **#1454E7** al ~40% con blur; garabato azul #1454E7; gris de entrada Apple ~#A1A1A6 → negro #030305; highlight magenta **#8D1DB4** con aberración cromática en r20; 'Boom' amarillo #FFC21B → naranja #F47E30.",
+      "sizes": "Entradas de **~0.2–0.35 s** con blur de ~20–40 px → 0 y desplazamiento de ~30–60 px (ease-out fuerte). Salida con blur de ~0.2 s, a veces con las palabras separándose ~40 px. El subrayado se dibuja en ~0.3 s después de que la palabra ya está. Las palabras de una frase entran escalonadas cada ~3–5 frames. Patrón: **nada hace scale pop**; el texto 'se enfoca' en su sitio. Los movimientos grandes (flip 3D, letras verticales, 'Big' fuera de cuadro) se reservan para 1 momento por video.",
+      "palette": [
+        "#1454E7",
+        "#A1A1A6",
+        "#030305",
+        "#8D1DB4",
+        "#FFC21B",
+        "#F47E30"
+      ]
+    },
+    {
+      "id": "06",
+      "name": "Illustration Animations",
+      "added": false,
+      "makeup": "Objetos 3D renderizados que giran o se arman: logo de vidrio azul que se arma en piezas y flota con signos '?' 3D alrededor (r1); orbe de luz con partículas sobre negro; moneda bitcoin 3D girando sobre degradado; tarjetas de débito de vidrio azul girando ('Debit card'); wallet 3D con bitcoin; avatar-orbe con cara y barras de ecualizador; formas abstractas (esferas, prisma) en blanco y azul; fondo de líquido verde iridiscente y orbe verde con destello (Cashably); objetos chicos flotando bajo una tarjeta oscura 'Plan a day'; cámara SONY que rota y luego explota en piezas; logo de puntos que se vuelven sonrisa (famolus).",
+      "fonts": "Casi sin texto: si hay, es una frase chica de la categoría 01 arriba ('What if', 'buying junk bond ETFs like candy').",
+      "colors": "Materiales de **vidrio azul translúcido** (#4F76C9 con bordes blancos brillantes) sobre degradado claro; azul eléctrico #234FCC y navy #02060E; verde líquido **#164837** → menta #7FB3B5; rojo #2F1019 → naranja en SONY; azul plano **#1B26F4** con trazos blancos.",
+      "sizes": "El objeto ocupa **~35–55% del ancho**, centrado al 45–55% de la altura, con mucho aire; los secundarios ('?' 3D) van cortados por los bordes. Rotación lenta continua (~15–30°/s) con un leve flotar; las piezas se ensamblan en ~0.6–1 s con ease-out. Patrón: cada sustantivo del guion (logo, tarjeta, wallet, moneda, cámara) **es un objeto 3D**; iluminación de estudio con reflejos y glow, nunca ilustración plana.",
+      "palette": [
+        "#4F76C9",
+        "#234FCC",
+        "#02060E",
+        "#D7E7F8",
+        "#164837",
+        "#7FB3B5",
+        "#1B26F4"
+      ]
+    },
+    {
+      "id": "07",
+      "name": "Glass Pills & UI Chips",
+      "added": true,
+      "makeup": "Elementos de UI sueltos que llevan una palabra o un dato: pills de ratios '1:50 / 1:500 / **1:1000** / 1:200 / 1:100' con la activa saturada; pill blanca 'ECN Raw Spread' con borde de selección punteado azul (como si se seleccionara en Figma); chips apilados pastel ('raw spreads', 'zero-commission trading options', 'instant withdrawals'); pills de vidrio azul apiladas y desenfocadas ('Uncertainty', 'Extra steps', 'zero peace of mind' en primer plano); barra 'Ask Cashably AI' verde con destello y flecha; chips oscuros glass con ícono ('Create Images', 'Create Doc.', 'Coding Help'); burbujas de iMessage; checklist iOS ('Plan a day / Drink water / Get Sunlight / Wind Down'); banner 'Joi Pro'; botón glass 'Post' y notificación 'Time for next edit!' sobre curvas de luz; pills 3D 'UI/UX' sobre morado; botón amarillo 'Download'.",
+      "fonts": "UI en **SF Pro / Inter** Medium o Semibold; en los reels fintech **Poppins SemiBold**. Texto del pill ~30–40 px, un solo renglón, sin mayúsculas sostenidas.",
+      "colors": "Pill azul activa **#1454E7** con texto blanco, inactivas **#729CFA**; vidrio cian **#4AB9EF** con texto blanco; chips pastel azul/rojo/verde al 20% con texto saturado; barra verde **#34DB91**; chips oscuros #2E2E33 con borde blanco al 20%; mensaje azul **#51A4FA**; morado #4A00B4 con pill blanca; botón amarillo-naranja **#F5991B**.",
+      "sizes": "Pills de ~200–320 × 60–80 px, radio completo; la pill héroe ~600–900 px de ancho (la barra Ask AI ~84% del ancho). Centradas al **~45–55% de la altura**. Pilas de 3 con ~40 px de separación y la de atrás con blur fuerte (profundidad). Entran deslizando ~40 px con blur, la seleccionada se 'enciende' (color o borde punteado) 0.2 s después. Patrón: las ventajas o funciones del producto se dicen **como si fueran botones**.",
+      "palette": [
+        "#1454E7",
+        "#729CFA",
+        "#4AB9EF",
+        "#34DB91",
+        "#2E2E33",
+        "#51A4FA",
+        "#F5991B",
+        "#FFFFFF"
+      ]
+    },
+    {
+      "id": "08",
+      "name": "Phone & UI Mockups",
+      "added": true,
+      "makeup": "La categoría más usada (23 shots). iPhone 3D flotando con la app real: TradeLocker en vidrio, tabla oscura en perspectiva, Apple Music ('The Best Songs of 2025', 'Made for Spatial Audio'), app fintech verde Cashably ('Ask anything about your money', chat con ofertas, '$1750', sheet 'Get cash today' que sobresale del teléfono), iPhone naranja en ángulo, iPhone sobre pedestal verde, app de rewards con 'Rewards Shop', barra de prompt de ChatGPT gigante, iPhone negro con respuesta de ChatGPT, tarjetas de producto flotando, perfil de Pinterest, Gemini 'Where should we start?', perfil de Instagram, ventana del explorador como tarjeta. A veces con titular bold encima del teléfono ('**Your music companion**', '**Tailored** to you').",
+      "fonts": "La UI conserva sus fuentes reales (**SF Pro** en iOS). Titulares sobre el teléfono en **SF Pro Display Bold** ~120–150 px, tracking -3%, 2 líneas desalineadas ('Tailored / to you').",
+      "colors": "Fondo blanco #FFFFFF o gris #EBF1F2 para Apple Music; verde Cashably #075F35 / #175232 con vidrio; navy y negro #221D21 para UI oscura; acento rojo Apple Music **#FA2D48**; verde menta **#34DB91** en botones. Marco del iPhone negro o titanio con sombra suave grande.",
+      "sizes": "El teléfono ocupa **~60–70% del ancho** (~680 px) y ~70% del alto, centrado; inclinado 10–25° en perspectiva o derecho y flotando. El titular va arriba (8–20% de la altura) y el teléfono lo tapa en parte. Movimiento: el teléfono flota/rota lento y la cámara hace **zoom a la parte de la UI que se nombra** (Rewards Shop, el monto, el botón). Planos de 1.5–3 s. Patrón: cada función que dice el VO se muestra en la pantalla en ese instante; las hojas/tarjetas pueden salirse del teléfono para crecer.",
+      "palette": [
+        "#FFFFFF",
+        "#EBF1F2",
+        "#075F35",
+        "#221D21",
+        "#FA2D48",
+        "#34DB91",
+        "#9CAEA2"
+      ]
+    },
+    {
+      "id": "09",
+      "name": "Numbers & Counters",
+      "added": true,
+      "makeup": "Números grandes como protagonistas: '81%' → 'Deposit Bonus 100%' sobre caja de regalo 3D con glow; tarjeta glass 'Balance $100,000' bajo un avatar-orbe; anillo de progreso '74%' en tarjeta + '**90%** of the profits'; '$99' bajo logo escudo ('All starting from'); tarjeta 'GOAL' con contador '$3,679' en arco; tarjetas Visa 'Noob' vs 'Pro' con contadores '$8,440,469' / '$7,432,950'; anillo naranja '82%' en tarjeta oscura ('and the download link will be sent to your DM').",
+      "fonts": "**Poppins Bold/SemiBold** para los números fintech (tracking 0, cifras tabulares); SF Pro / Inter Semibold en tarjetas UI. El número va 2–4× la frase que lo acompaña ('You keep up to' chico, '90%' grande).",
+      "colors": "Número azul **#294AB5–#3454ED** sobre negro, o azul con degradado y rosa del regalo sobre claro; blanco sobre tarjeta glass oscura; contador verde **#4ADE80** con glow en Pro; anillo naranja **#F47E30** sobre tarjeta #2B2B2B; fondo verde oscuro #0E1C13 en r15; navy #0B111C.",
+      "sizes": "Número hero **~130–180 px** de alto de cifra, centrado entre 55% y 75% de la altura; '$99' ~150 px. Tarjetas glass ~45–60% del ancho con radio ~30 px y borde blanco al 30%. Los contadores suben en ~1–1.5 s con ease-out y frenan justo en la cifra dicha. Patrón: frase chica arriba que prepara + número gigante en el acento debajo; el número siempre dentro o junto a un objeto (regalo, tarjeta, anillo, escudo).",
+      "palette": [
+        "#294AB5",
+        "#3454ED",
+        "#4ADE80",
+        "#F47E30",
+        "#0E1C13",
+        "#0B111C",
+        "#FFFFFF"
+      ]
+    },
+    {
+      "id": "10",
+      "name": "Diagrams & Charts",
+      "added": true,
+      "makeup": "Diagramas que explican cómo funciona la oferta: nodos 'Traders' → 'Loyalty Points' unidos por línea azul; árbol de premios con tarjetas blancas 3D ('Macbook', 'Full PC Setup') unidas por curvas que se iluminan; tarjeta glass con curva y punto que avanza ('All you do / is pass a'); gráfico de velas en tarjeta glass ('You're trading a real / **funded account**'); tarjeta de gráfico con curva S que se dibuja sobre azul noche; monitor con el gráfico frente a sillas-esfera de un público; línea zigzag azul que sube hasta salir de cuadro sobre rejilla ('if it's happening').",
+      "fonts": "Etiquetas en **Poppins Medium** gris (#6B7280) dentro de tarjetas blancas ('Loyalty Points' ~50 px) o en grotesca apretada blanca para los titulares de APVULIA. Ejes y labels del gráfico en ~14–18 px.",
+      "colors": "Claro: tarjetas blancas #FFFFFF con borde gris #E5E7EB y sombra, línea **#1454E7**; oscuro: tarjeta glass con borde blanco al 40%, rejilla azul #1B2A55, curva blanca, punto azul #3454ED; zigzag azul **#4064E0** con destello; fondo #0B111C → #10151D.",
+      "sizes": "Tarjetas de nodo ~400–560 × 90–110 px, radio ~20 px, inclinadas 5–15° en perspectiva 3D; la cámara **viaja por el árbol** (pan + rotación) siguiendo la línea. Tarjeta de gráfico ~70% del ancho centrada al 45–50%. Las líneas se dibujan en ~0.4–0.6 s y el punto viaja en la punta. Patrón: el proceso de la oferta (registrarse → puntos → premios; pasar el test → cuenta fondeada) se cuenta **como un camino que la cámara recorre**.",
+      "palette": [
+        "#FFFFFF",
+        "#1454E7",
+        "#E5E7EB",
+        "#0B111C",
+        "#1B2A55",
+        "#3454ED",
+        "#4064E0"
+      ]
+    },
+    {
+      "id": "11",
+      "name": "Cursor & Tap Interactions",
+      "added": true,
+      "makeup": "Un cursor (mano de macOS o flecha) o un anillo de tap 'usa' la UI en pantalla: mano que toca el ícono de ChatGPT, flecha que hace clic en enviar del prompt, clic en el botón glass 'Posted!' con onda circular, anillos de pulso alrededor de la notificación 'Time for next edit!', anillo de tap sobre 'Rewards' en la app, cursor que escribe en la búsqueda de Pinterest y baja al perfil, mano que hace clic en el pill 'Do some magic', mano sobre el texto del gancho ('You probably won't believe this...'), cursor que pulsa un botón del panel Presetify.",
+      "fonts": "Sin texto propio; actúa sobre los textos de 07/08.",
+      "colors": "Cursor blanco con borde negro (o mano negra) real de macOS; onda de tap blanca al 60% o cian; pulso circular blanco/cian sobre negro con curvas azules #163D74 → #2F6BFF.",
+      "sizes": "Cursor ~45–60 px (escala 1080). El clic: el cursor se detiene 3–5 frames, el botón baja a 0.95 y vuelve, y sale una onda circular que crece hasta ~2.5× el botón en ~0.4 s. Patrón: el cursor guía la mirada al elemento que se nombra y **cada clic cae en una sílaba fuerte del VO**. Entra con trayectoria curva y ease-in-out (~0.4–0.6 s por desplazamiento).",
+      "palette": [
+        "#FFFFFF",
+        "#000000",
+        "#163D74",
+        "#2F6BFF",
+        "#F5F5F7"
+      ]
+    },
+    {
+      "id": "12",
+      "name": "Logo Reveal & End Card",
+      "added": true,
+      "makeup": "Todos los videos cierran con la marca: logo 3D de vidrio azul sobre degradado (GatesFX) o con barrido de luz diagonal; logo escudo azul con 'All starting' + precio; 'This is / iPhone 16e' con el producto + logo Apple de vidrio + texto legal chico; 'Music' negro sobre blanco; URL blanca sobre negro ('www.venkatmaneesh.com'); 'Cashably' + tagline 'Ask anything about your money' sobre verde; 'ChatGPT' + 'Powered by AI' sobre degradado verde; handle '@ijenxgfx' sobre blanco; 'ads.pinterest.com' sobre rojo + logo Pinterest sobre blanco; 'WizArt Studios' blanco sobre morado; 'famolus' blanco sobre azul eléctrico.",
+      "fonts": "El logotipo real de la marca; tagline o URL en la fuente del video (**SF Pro Medium**, **Poppins Medium**) a ~1/3 del tamaño del logo. Texto legal Apple en SF Pro Regular ~14 px gris.",
+      "colors": "El color de la marca **a pantalla completa** o blanco/negro puros: verde #175232, degradado menta #3DD69B → gris #E8E8E8, rojo Pinterest #AD001D, morado #4A00B4, azul **#1B26F4**, negro #000000, blanco #FFFFFF; logo GatesFX en vidrio #4F76C9 sobre #EDF4FE.",
+      "sizes": "Logo centrado al **~47–52% de la altura**, ~28–45% del ancho (300–480 px); tagline ~30–40 px a ~60 px debajo. Dura 1–2.5 s y es lo último del video (el corte final de r1 está en 33.2 s de 35.5). Entrada: piezas que se arman, barrido de luz o blur → foco; sin CTA hablado largo, la marca es el CTA.",
+      "palette": [
+        "#175232",
+        "#AD001D",
+        "#4A00B4",
+        "#1B26F4",
+        "#000000",
+        "#FFFFFF",
+        "#4F76C9",
+        "#3DD69B"
+      ]
+    },
+    {
+      "id": "13",
+      "name": "Transitions",
+      "added": true,
+      "makeup": "Pocas veces corta en seco: pasa de escena con (a) barrido de luz/vidrio que cruza la pantalla; (b) zoom con blur sobre las pills apiladas; (c) blur de movimiento al pasar a oscuro; (d) escaneo de luz verde horizontal; (e) cortes verticales en franjas (r20); (f) push lateral del texto rojo (Pinterest); (g) el teléfono entra empujando la escena sobre un fondo de color (#E0245E); (h) caída a una rejilla azul (APVULIA); (i) explosión de emojis 3D que llena el cuadro y lo limpia.",
+      "fonts": "—",
+      "colors": "Usan los colores del plano de llegada; destellos blancos y cian (#4AB9EF), verde #34DB91 en el escaneo, magenta #E0245E en el push de Apple Music, morado #4F0075 en las franjas.",
+      "sizes": "Duración **~0.25–0.5 s**, con motion blur fuerte (~60–120 px) en la dirección del movimiento. Se usan en cada cambio de idea (~cada 2.5 s de media: 22.7 cambios/min contra 11.7 cortes/min). Patrón: la transición **lleva la mirada al objeto del siguiente plano** (el barrido termina donde aparece el logo; el zoom entra a la pill). Nada de transiciones de plantilla (cubos, páginas).",
+      "palette": [
+        "#4AB9EF",
+        "#34DB91",
+        "#E0245E",
+        "#4F0075",
+        "#0B111C",
+        "#FFFFFF"
+      ]
+    }
+  ]
+}
