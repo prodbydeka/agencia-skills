@@ -28,6 +28,7 @@ const Editor = (() => {
   const efile = (rel) => `/e/${enc(E.edit.id)}/${String(rel).split("/").map(enc).join("/")}`;
   const pubFile = (rel) => "/pub/" + String(rel).replace(/^public\//, "").split("/").map(enc).join("/");
   const fmtSize = (b) => b > 1e9 ? (b / 1e9).toFixed(1) + " GB" : Math.round(b / 1e6) + " MB";
+  const BRAND_ROLE = { primary: "principal", secondary: "secundario", light: "fondo claro", dark: "fondo oscuro", text: "texto" };
   const owns = (r) => r.startsWith("#/editor") || r.startsWith("#/library");
   const st = (id) => E.edit?.steps.find((s) => s.id === id);
 
@@ -77,11 +78,17 @@ const Editor = (() => {
           </div></div>
         <div class="row2">
           <div class="field"><label>Marca</label>
-            <select name="brand"><option value="">Sin marca</option>${E.brands.map((b) => `<option value="${esc(b.slug)}">${esc(b.name)}</option>`).join("")}</select>
-            <div class="hint">Colores y fuentes de brand/&lt;marca&gt;/brand.json.</div></div>
+            <select name="brand" id="brandSel"><option value="">Sin marca</option>${E.brands.map((b) => `<option value="${esc(b.slug)}">${esc(b.name)}</option>`).join("")}</select>
+            <div class="hint">¿No está? <a href="#/brands/new">Crea la marca</a> con sus colores y logo.</div></div>
           <div class="field"><label>Idioma del video</label>
             <select name="language"><option value="es">Español</option><option value="en">Inglés</option><option value="auto">Detectar</option></select></div>
         </div>
+        <div class="field" id="colorsBox" hidden><label>Colores</label>
+          <div class="seg">
+            <label><input type="radio" name="colors" value="brand" checked><span><b>Los de la marca</b><em id="brandSw" class="swatches"></em></span></label>
+            <label><input type="radio" name="colors" value="style"><span><b>Los del estilo</b>Se usa la paleta original del tipo de edición</span></label>
+          </div>
+          <div class="hint" id="colorsHint"></div></div>
         <div class="field"><label>Notas para Claude <span class="muted">(opcional)</span></label>
           <textarea name="notes" rows="3" placeholder="Qué quieres resaltar, el CTA, assets que tienes (fotos, capturas), palabras mal dichas…"></textarea></div>
         <div class="field"><label>¿Mejorar audio?</label>
@@ -115,6 +122,17 @@ const Editor = (() => {
     drop.ondragleave = () => drop.classList.remove("over");
     drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); add(e.dataTransfer.files); };
     $("#editForm").onsubmit = submitNew;
+    const syncBrand = () => {
+      const b = E.brands.find((x) => x.slug === $("#brandSel").value);
+      $("#colorsBox").hidden = !b;
+      if (!b) return;
+      const pal = b.palette || {};
+      $("#brandSw").innerHTML = Object.entries(pal).map(([k, v]) => `<span class="sw"><i style="background:${esc(v)}"></i>${esc(BRAND_ROLE[k] || k)}</span>`).join("");
+      $("#colorsHint").innerHTML = Object.keys(pal).length
+        ? "Claude cambia la paleta del estilo por la de la marca y mantiene la estructura, tipografía y movimiento."
+        : `Esta marca todavía no tiene paleta en la app: <a href="#/brands/${enc(b.slug)}">ponle sus colores</a>. Si no, Claude usa lo que haya en su brand.json.`;
+    };
+    $("#brandSel").onchange = syncBrand;
     const syncCut = () => { $("#scriptBox").hidden = $("#cutSeg input:checked").value === "yes"; };
     $("#cutSeg").onchange = syncCut;
     api("/api/scripts").then((list) => {
@@ -404,7 +422,7 @@ const Editor = (() => {
     main.dataset.format = v.width > v.height ? "long" : "short";
     main.innerHTML = `
       <div class="phead"><div>
-        <div class="label">EDITOR · ${esc(v.styleName)}${v.brandName ? " · " + esc(v.brandName) : ""} · ${v.width}×${v.height}</div>
+        <div class="label">EDITOR · ${esc(v.styleName)}${v.brandName ? " · " + esc(v.brandName) + (v.colors === "brand" ? " (colores de marca)" : v.colors === "style" ? " (colores del estilo)" : "") : ""} · ${v.width}×${v.height}</div>
         <h1>${esc(v.title)}</h1>
         <div class="links"><a class="chip" href="#/library">Skill: ${esc(v.styleName)}</a>${v.build ? `<span class="chip">Remotion: ${esc(v.build.compositionId)}</span>` : ""}</div>
       </div></div>

@@ -481,8 +481,49 @@ function listBrands() {
   if (!exists(dir)) return [];
   return fs.readdirSync(dir).filter((s) => exists(path.join(dir, s, "brand.json"))).map((slug) => {
     const b = readJSON(path.join(dir, slug, "brand.json"), {});
-    return { slug, name: b.name || slug, language: b.language || null, offer: b.offer || null };
+    return { slug, name: b.name || slug, language: b.language || null, offer: b.offer || null,
+      palette: brandPalette(b), hasLogo: Boolean(brandLogoFile(slug, b)) };
   });
+}
+
+// ---------- brands (Marcas): created and edited from the app ----------
+// palette roles the style skills map onto their own colour slots (see the "Marca" section of each style SKILL.md)
+const PALETTE_ROLES = ["primary", "secondary", "light", "dark", "text"];
+const HEX = /^#[0-9a-f]{6}$/i;
+const LOGO_EXT = /\.(png|jpe?g|svg|webp)$/i;
+const bdir = (slug) => path.join(ROOT, "brand", path.basename(slug));
+function brandPalette(b) {
+  const p = b.palette && typeof b.palette === "object" ? b.palette : {};
+  const out = {};
+  for (const k of PALETTE_ROLES) if (HEX.test(p[k] || "")) out[k] = p[k];
+  return Object.keys(out).length ? out : null;
+}
+function brandLogoFile(slug, b) {
+  const cands = [b.logo?.file, typeof b.logo?.mark === "string" && !b.logo.mark.includes(" ") ? b.logo.mark : null].filter(Boolean);
+  for (const c of cands) { const p = path.join(bdir(slug), path.basename(c)); if (exists(p)) return p; }
+  return null;
+}
+function brandView(slug) {
+  const b = readJSON(path.join(bdir(slug), "brand.json"), {});
+  const guiones = exists(path.join(bdir(slug), "guiones")) ? fs.readdirSync(path.join(bdir(slug), "guiones")).filter((f) => f.endsWith(".md")).length : 0;
+  return { ...b, slug, name: b.name || slug, palette: brandPalette(b), hasLogo: Boolean(brandLogoFile(slug, b)), guiones };
+}
+const BRAND_TEXT = ["name", "handle", "site", "language", "voice", "offer", "tagline", "cta", "audience", "about", "avoid", "notes"];
+function brandPatch(b, body) {
+  for (const k of BRAND_TEXT) if (typeof body[k] === "string") b[k] = body[k].trim().slice(0, k === "about" || k === "notes" ? 8000 : 600);
+  if (body.palette && typeof body.palette === "object") {
+    const p = { ...(b.palette || {}) };
+    for (const k of PALETTE_ROLES) {
+      const v = String(body.palette[k] || "").trim();
+      if (!v) delete p[k]; else if (HEX.test(v)) p[k] = v.toUpperCase();
+    }
+    b.palette = p;
+  }
+  if (body.typography && typeof body.typography === "object") {
+    b.typography = { display: String(body.typography.display || "").trim().slice(0, 120), body: String(body.typography.body || "").trim().slice(0, 120) };
+  }
+  b.updatedAt = new Date().toISOString();
+  return b;
 }
 
 // Styles SCRIPT CREATOR can write for: trained projects with a structure, plus installed skills whose
@@ -633,7 +674,56 @@ http.createServer(async (req, res) => {
     if (parts[0] === "api") {
       // --- styles / brands / scripts ---
       if (parts[1] === "styles") return send(res, 200, scriptStyles());
-      if (parts[1] === "brands") return send(res, 200, listBrands());
+      if (parts[1] === "brands" && parts.length === 2) {
+        if (req.method === "POST") {
+          const b = await readBody(req);
+          const name = String(b.name || "").trim();
+          if (!name) return send(res, 400, { error: "Ponle nombre a la marca." });
+          const slug = slugify(name);
+          if (!slug) return send(res, 400, { error: "Ese nombre no sirve como carpeta; usa letras o números." });
+          if (exists(path.join(bdir(slug), "brand.json"))) return send(res, 409, { error: "Ya hay una marca con ese nombre." });
+          fs.mkdirSync(path.join(bdir(slug), "guiones"), { recursive: true });
+          writeJSON(path.join(bdir(slug), "brand.json"), brandPatch({ slug, createdAt: new Date().toISOString(), createdBy: user?.email || "local", language: "es" }, b));
+          return send(res, 201, brandView(slug));
+        }
+        return send(res, 200, listBrands());
+      }
+      if (parts[1] === "brands" && parts[2]) {
+        const slug = path.basename(parts[2]);
+        const file = path.join(bdir(slug), "brand.json");
+        if (!exists(file)) return send(res, 404, { error: "Esa marca no existe." });
+        if (parts.length === 3 && req.method === "GET") return send(res, 200, brandView(slug));
+        if (parts.length === 3 && (req.method === "PUT" || req.method === "PATCH")) {
+          const body = await readBody(req);
+          if (typeof body.name === "string" && !body.name.trim()) return send(res, 400, { error: "La marca necesita un nombre." });
+          writeJSON(file, brandPatch(readJSON(file, {}), body));
+          return send(res, 200, brandView(slug));
+        }
+        if (parts[3] === "logo" && req.method === "GET") {
+          const lf = brandLogoFile(slug, readJSON(file, {}));
+          return lf ? serveFile(req, res, lf) : send(res, 404, { error: "sin logo" });
+        }
+        if (parts[3] === "logo" && req.method === "PUT") {
+          const name = url.searchParams.get("name") || "logo.png";
+          if (!LOGO_EXT.test(name)) return send(res, 400, { error: "El logo tiene que ser PNG, JPG, SVG o WEBP." });
+          const ext = path.extname(name).toLowerCase().replace(".jpeg", ".jpg");
+          const dest = path.join(bdir(slug), `logo${ext}`);
+          const chunks = []; let size = 0;
+          await new Promise((resolve, reject) => {
+            req.on("data", (c) => { size += c.length; if (size > 15e6) { req.destroy(); reject(new Error("big")); } else chunks.push(c); });
+            req.on("end", resolve); req.on("error", reject);
+          }).catch(() => null);
+          if (size > 15e6) return send(res, 400, { error: "El logo pesa más de 15 MB." });
+          if (!size) return send(res, 400, { error: "El archivo llegó vacío." });
+          for (const e of [".png", ".jpg", ".svg", ".webp"]) if (e !== ext) fs.rmSync(path.join(bdir(slug), `logo${e}`), { force: true });
+          fs.writeFileSync(dest, Buffer.concat(chunks));
+          const b = readJSON(file, {});
+          b.logo = { ...(b.logo && typeof b.logo === "object" ? b.logo : {}), file: path.basename(dest) };
+          writeJSON(file, b);
+          return send(res, 200, brandView(slug));
+        }
+        return send(res, 404, {});
+      }
       if (parts[1] === "auto") {
         if (req.method === "POST") {
           const b = await readBody(req);

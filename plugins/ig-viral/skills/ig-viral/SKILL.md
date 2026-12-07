@@ -106,6 +106,17 @@ sizes   small words 30–34 · key 45–56 · full-card text 30–40, hero 70–
         eyebrow 12–14 caps · card width 55–75% · UI b-roll 75–90% · diamond 45–55 · countdown 56–64
 ```
 
+### 7b. Brand palette (when the edit is for a brand)
+If `edit.json` has `"colors": "brand"` (EDITOR) or the user names a brand, read `brand/<brand>/brand.json` and swap the style's colours for the brand's `palette` roles. Keep everything else: structure, type sizes, layout, textures, motion. If `"colors": "style"`, keep this skill's palette and use the brand only for the logo and copy. Old brand.json files without `palette` have a free-form `colors` object: pick the closest role for each.
+```
+palette.primary    → accent blue (#2F6BFF / #3B6FD8 italic accent, UI button, diamond, highlight)
+palette.secondary  → second accent (money mint/green, chips, counters). Missing → a lighter tint of primary
+palette.dark       → dark studio / dark glass cards / navy. Blue gradient panels → a gradient built from primary (light top → darker edges)
+palette.light      → cream panels and cream cards (keep the paper texture and vignette)
+palette.text       → ink / navy text on light. Text on dark stays white
+```
+Rules: keep urgency red only for "wrong / no" moments. Check contrast: if primary on dark or on light is under ~3:1, use the darker/lighter variant of primary for that surface. `typography.display` / `.body`, if set, replace Creato Display (keep the Garamond italic accent word unless the brand says otherwise). The logo (`logo.file` in the brand folder; copy it to `public/edits/<id>/`) goes on the CTA / end card and, small, on full-screen cards; never over the face.
+
 ## 8. Workflow when the user asks for this style
 1. **Transcript.** Word-level with millisecond timestamps (the minimal-viral plugin's `scripts/transcribe.mjs`, or the project's own, `--model large-v3-turbo`, `--language es` for Spanish). When cutting silences, keep ~30 ms of padding inside phrases but **~200 ms of tail after sentence-final words** (a period), or the natural decay of the voice sounds clipped. Save `out/<slug>/words.json` plus a readable `transcript.md`. Flag words that may be misheard and ask about them.
 2. **Phrases and treatment.** Split into 1–2-line phrases (≤8 words). Mark the bold word and the italic word in each one.
