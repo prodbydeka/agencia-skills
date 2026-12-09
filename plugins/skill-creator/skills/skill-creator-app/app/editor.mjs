@@ -413,6 +413,9 @@ export function createEditor(ctx) {
           id, title, style: style.slug, styleName: style.name, skillPath: style.path,
           styleConfig: { format: style.format, input: style.input, cutGaps: style.cutGaps, editingRules: style.editingRules },
           brand: brand?.slug || null, brandName: brand?.name || null,
+          // "brand" = swap the style's palette for the brand's (palette roles in brand/<brand>/brand.json); "style" = keep the style's own colours
+          colors: brand && b.colors !== "style" ? "brand" : "style",
+          brandPalette: brand && b.colors !== "style" ? brand.palette || null : null,
           language: String(b.language || brand?.language || "es").slice(0, 5),
           notes: String(b.notes || ""),
           // already cut = never cut anything; otherwise an optional script decides which takes stay
@@ -438,6 +441,10 @@ export function createEditor(ctx) {
       const e = readJSON(f("edit.json"));
       for (const k of ["title", "notes", "language", "script"]) if (typeof b[k] === "string") e[k] = b[k];
       if (typeof b.alreadyCut === "boolean") e.alreadyCut = b.alreadyCut;
+      if ((b.colors === "brand" || b.colors === "style") && e.brand) {
+        e.colors = b.colors;
+        e.brandPalette = b.colors === "brand" ? ctx.listBrands().find((x) => x.slug === e.brand)?.palette || null : null;
+      }
       writeJSON(f("edit.json"), e);
       return send(res, 200, view(id));
     }

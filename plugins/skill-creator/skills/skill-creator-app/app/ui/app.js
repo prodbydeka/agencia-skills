@@ -153,6 +153,7 @@ async function loadMe() {
 async function renderSidebar() {
   api("/api/auto").then((a) => { state.auto = a; const el = $("#autoBox"); if (el && document.activeElement?.dataset?.autoToggle === undefined) el.innerHTML = autoBox(); }).catch(() => {});
   if (typeof Editor !== "undefined" && Editor.owns(state.route)) return Editor.sidebar();
+  if (typeof Brands !== "undefined" && Brands.owns(state.route)) return Brands.sidebar();
   const inScripts = state.route.startsWith("#/scripts");
   document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === (inScripts ? "scripts" : "skills")));
   if (inScripts) {
@@ -723,7 +724,7 @@ async function renderScriptNew() {
             <div class="hint">${ready.length ? "Solo se pueden elegir los estilos que ya tienen su estructura de guion." : "Primero entrena un estilo hasta el paso “Estructura de guion”."}</div></div>
           <div class="field"><label>Marca / cuenta</label>
             <select name="brand"><option value="">Sin marca</option>${brands.map((b) => `<option value="${esc(b.slug)}">${esc(b.name)}</option>`).join("")}</select>
-            <div class="hint">Si eliges una marca, el guion también se guarda en su carpeta de guiones.</div></div>
+            <div class="hint">Claude escribe con su oferta, CTA y voz, y guarda el guion en su carpeta. ¿No está? <a href="#/brands/new">Crea la marca</a>.</div></div>
         </div>
         <div class="row2">
           <div class="field"><label>¿Quién habla en el video?</label><input name="speaker" placeholder="Olger, dueño de la marca, en primera persona"></div>
@@ -977,6 +978,7 @@ function route() {
   state.sig = ""; state.project = null; state.script = null; state.selDraft = null;
   const r = state.route;
   if (typeof Editor !== "undefined" && Editor.owns(r)) return Editor.route(r);
+  if (typeof Brands !== "undefined" && Brands.owns(r)) return Brands.route(r);
   if (r.startsWith("#/p/")) { state.tab = "videos"; poll(true); }
   else if (r === "#/scripts") { renderScriptsHome(); renderSidebar(); }
   else if (r.startsWith("#/scripts/new")) { renderScriptNew(); renderSidebar(); }
@@ -987,6 +989,7 @@ window.addEventListener("hashchange", route);
 setInterval(() => {
   const r = state.route;
   if (typeof Editor !== "undefined" && Editor.owns(r)) return Editor.poll();
+  if (typeof Brands !== "undefined" && Brands.owns(r)) return; // a form: don't redraw under the user
   if (r.startsWith("#/p/") || (r.startsWith("#/scripts/") && !r.startsWith("#/scripts/new"))) poll();
   else renderSidebar();
 }, 2500);

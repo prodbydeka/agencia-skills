@@ -98,6 +98,17 @@ neon    fill #0B0F18 · outline #2F8CFF
 sizes   hero 90–170 · setup 30–44 · single-line 44–50 · labels 14–30 · quote marks 60–80 · CTA tiny 16–20
 ```
 
+### 7b. Brand palette (when the edit is for a brand)
+If `edit.json` has `"colors": "brand"` (EDITOR) or the user names a brand, read `brand/<brand>/brand.json` and swap the style's colours for the brand's `palette` roles. Keep everything else: structure, type sizes, layout, textures, motion. If `"colors": "style"`, keep this skill's palette and use the brand only for the logo and copy. Old brand.json files without `palette` have a free-form `colors` object: pick the closest role for each.
+```
+palette.primary    → the one electric blue (#0A5CFF and its family: caption accent, lines, dots, orbs, glows, name cards)
+palette.secondary  → only where the style already uses a second blue tone (ghost/light blue, italic on dark). Missing → tints of primary
+palette.dark       → black / near-black grain backgrounds (keep grain and centre lift, tinted toward dark)
+palette.light      → off-white / paper cards (keep the fibre texture)
+palette.text       → text on light. Text on dark stays white / off-white
+```
+Rules: it is still ONE accent colour; the restraint is the style. Build the deep vignettes and glows from primary (darker and lighter mixes). If primary is very light or low-saturation, use it on dark backgrounds and its darker mix on light ones. `typography.display` / `.body`, if set, replace Inter Tight / Inter (keep the serif for quotes unless the brand says otherwise). The logo (`logo.file` in the brand folder; copy it to `public/edits/<id>/`) goes only on the CTA / end card, small.
+
 ## 8. Workflow when the user asks for this style
 Proven on 7 shipped reels (Natación, MAR LEADS, 3 Dólares, Gastar menos, Las parejas…). The detailed lessons behind each step are in `references/production-lessons.md`: read it before building.
 1. **Transcript.** Word-level with millisecond timestamps (this skill's `scripts/transcribe.mjs` with whisper.cpp, `--model large-v3-turbo`, `--language es` for Spanish; if whisper.cpp is not installed, use any tool that gives word-level timestamps). Save `out/<slug>/words.json` plus a readable `transcript.md` (index, start–end ms, word). Flag words whisper may have misheard against the script and ask. Cut silences only if the user wants it (ask for the padding, e.g. 30 ms); some takes stay uncut.
