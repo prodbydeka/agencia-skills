@@ -160,9 +160,9 @@ const Brands = (() => {
     const p = { primary: c("primary", "#1454E7"), secondary: c("secondary", c("primary", "#1454E7")), light: c("light", "#F4EFE6"), dark: c("dark", "#0B0B0C"), text: c("text", "#111111") };
     const logo = $("#logoImg") && !$("#logoImg").hidden ? `<img src="${$("#logoImg").src}" alt="">` : "";
     $("#palPreview").innerHTML = `
-      <div class="pv" style="background:${p.dark}">${logo}<b style="color:#fff">Así se ve</b><b style="color:${p.primary}">tu marca</b><span class="pvchip" style="background:${p.secondary};color:${p.dark}">+38%</span></div>
-      <div class="pv" style="background:${p.light}">${logo}<b style="color:${p.text}">Texto sobre</b><b style="color:${p.primary}">fondo claro</b><span class="pvline" style="background:${p.primary}"></span></div>
-      <div class="pv" style="background:${p.primary}">${logo}<b style="color:${p.light}">Tarjeta</b><b style="color:${p.dark}">de color</b></div>`;
+      <div class="bpv" style="background:${p.dark}">${logo}<b style="color:#fff">Así se ve</b><b style="color:${p.primary}">tu marca</b><span class="pvchip" style="background:${p.secondary};color:${p.dark}">+38%</span></div>
+      <div class="bpv" style="background:${p.light}">${logo}<b style="color:${p.text}">Texto sobre</b><b style="color:${p.primary}">fondo claro</b><span class="pvline" style="background:${p.primary}"></span></div>
+      <div class="bpv" style="background:${p.primary}">${logo}<b style="color:${p.light}">Tarjeta</b><b style="color:${p.dark}">de color</b></div>`;
   }
 
   return { owns, route, sidebar, poll: sidebar };
