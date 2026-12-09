@@ -98,7 +98,8 @@ export function createEditor(ctx) {
     const needsOk = (step.needs || []).every((n) => status(id, STEPS.find((s) => s.id === n)) === "done");
     const build = readJSON(f("build.json"));
     const v = Number(build?.version) || 0;
-    if (step.optional && !readJSON(f("edit.json"))?.enhanceAudio) return "done"; // audio steps only when asked
+    // audio steps only when asked; skipped ones still wait for their inputs, so nothing downstream starts early
+    if (step.optional && !readJSON(f("edit.json"))?.enhanceAudio) return needsOk ? "done" : "blocked";
     switch (step.id) {
       case "audioprep": case "audiomix":
         if (exists(f(`${step.id}.done`))) return "done";
@@ -204,6 +205,7 @@ export function createEditor(ctx) {
       cut: cut ? cut.sources.map((s) => ({ n: s.n, file: s.file, duration: s.duration, cut: s.cut, segments: s.segments?.length || 0, words: s.words?.length || 0 })) : null,
       hasTranscript: exists(path.join(d, "transcript.txt")),
       scriptMatch: readJSON(path.join(d, "script_match.json")),
+      colorInfo: readJSON(path.join(d, "color.json")),
       plan: readJSON(path.join(d, "plan.json")),
       planRevision: readJSON(path.join(d, "plan.revision.json")),
       missingRefs: missingRefs(id),
@@ -421,6 +423,11 @@ export function createEditor(ctx) {
           // already cut = never cut anything; otherwise an optional script decides which takes stay
           alreadyCut: b.alreadyCut === true || b.alreadyCut === "yes",
           enhanceAudio: b.enhanceAudio === true || b.enhanceAudio === "yes",
+          // CINEMATIC COLOR: our film-look grade (cinelook.py) applied while preparing the raws
+          color: b.color === true || b.color === "yes",
+          colorCam: String(b.colorCam || "auto").slice(0, 12),
+          colorStock: ["250D", "500T", "160T"].includes(b.colorStock) ? b.colorStock : "auto",
+          colorGrain: ["35mm", "16mm", "none"].includes(b.colorGrain) ? b.colorGrain : "35mm",
           script: b.alreadyCut === true || b.alreadyCut === "yes" ? "" : String(b.script || "").slice(0, 60000),
           scriptFrom: b.scriptFrom || null,
           width: horizontal ? 1920 : 1080, height: horizontal ? 1080 : 1920, fps: 30,

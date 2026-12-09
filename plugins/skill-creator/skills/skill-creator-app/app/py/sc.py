@@ -1010,6 +1010,13 @@ def step_doctor(_pdir=None):
         "Instala Python 3.12 desde python.org", "todo")
     add("pillow", "Pillow (imágenes)", Image is not None, "ok" if Image else f"falta ({PIL_ERROR[:700]})",
         f"{sys.executable} -m pip install --user pillow", "todo")
+    try:
+        import numpy  # noqa: F401
+        has_np = True
+    except ImportError:
+        has_np = False
+    add("numpy", "NumPy (CINEMATIC COLOR)", has_np, "ok" if has_np else "falta",
+        f"{sys.executable} -m pip install --user numpy", "colorizar en el EDITOR")
     yt = ytdlp_cmd()
     add("ytdlp", "yt-dlp (descargas)", yt, " ".join(yt) if yt else "falta",
         f"{sys.executable} -m pip install --user -U yt-dlp", "buscar y descargar videos")

@@ -96,6 +96,23 @@ const Editor = (() => {
             <label><input type="radio" name="enhanceAudio" value="no" checked><span><b>No</b>Se usa el audio tal como viene</span></label>
             <label><input type="radio" name="enhanceAudio" value="yes"><span><b>Sí, con Adobe Podcast</b>Quita fondo y viento, voz natural (Speech 10–20 %)</span></label>
           </div></div>
+        <div class="field"><label>¿Colorizar el video? <span class="muted">CINEMATIC COLOR</span></label>
+          <div class="seg" id="colorSeg">
+            <label><input type="radio" name="color" value="no" checked><span><b>No</b>Se deja el color como viene</span></label>
+            <label><input type="radio" name="color" value="yes"><span><b>Sí, CINEMATIC COLOR</b>Look de película para Log (Apple Log, S-Log3…) o Rec709</span></label>
+          </div></div>
+        <div class="field" id="colorBox" hidden>
+          <div class="grid3">
+            <div><label>Cámara</label><select name="colorCam">
+              <option value="auto">Detectar sola</option><option value="applelog">Apple Log (iPhone)</option><option value="slog3">Sony S-Log3</option>
+              <option value="dlog">DJI D-Log</option><option value="vlog">Panasonic V-Log</option><option value="clog3">Canon C-Log3</option><option value="clog2">Canon C-Log2</option>
+              <option value="flog2">Fujifilm F-Log2</option><option value="flog">Fujifilm F-Log</option><option value="logc3">Arri LogC3</option>
+              <option value="bmdfilm5">Blackmagic Film Gen5</option><option value="rec709">No es Log (Rec709)</option></select></div>
+            <div><label>Película</label><select name="colorStock">
+              <option value="auto">Según la luz</option><option value="250D">Kodak 250D · día</option><option value="500T">Kodak 500T · noche</option><option value="160T">Fuji Eterna 160T · suave</option></select></div>
+            <div><label>Grano</label><select name="colorGrain"><option value="35mm">35mm · fino</option><option value="16mm">16mm · marcado</option><option value="none">Sin grano</option></select></div>
+          </div>
+          <div class="hint">Exposición y balance se ajustan solos por clip. El color se aplica al preparar los brutos.</div></div>
         <div class="field"><label>¿El video ya está cortado?</label>
           <div class="seg" id="cutSeg">
             <label><input type="radio" name="alreadyCut" value="no" checked><span><b>No, es el bruto</b>El editor lo corta: silencios, y si hay guion, las tomas repetidas</span></label>
@@ -135,6 +152,7 @@ const Editor = (() => {
     $("#brandSel").onchange = syncBrand;
     const syncCut = () => { $("#scriptBox").hidden = $("#cutSeg input:checked").value === "yes"; };
     $("#cutSeg").onchange = syncCut;
+    $("#colorSeg").onchange = () => { $("#colorBox").hidden = $("#colorSeg input:checked").value !== "yes"; };
     api("/api/scripts").then((list) => {
       $("#scriptPick").innerHTML += list.filter((x) => x.status === "done").map((x) => `<option value="${esc(x.id)}">SCRIPT CREATOR: ${esc(x.title)}</option>`).join("");
     }).catch(() => {});
@@ -395,6 +413,7 @@ const Editor = (() => {
         ${(() => { const c = v.cut?.find((x) => x.n === s.n); return c ? `<div class="muted">${c.cut ? `Cortado: ${fmtT(c.duration)} en ${c.segments} tramos` : "Sin cortes automáticos"} · ${c.words} palabras</div>` : ""; })()}</div>
         <video src="${pubFile(v.cut?.find((x) => x.n === s.n)?.file || s.file)}" controls preload="none" class="srcvid"></video></div>`).join("")
         : v.raws.map((r) => `<div class="srcrow"><div><b>${esc(r.name)}</b><div class="muted">${fmtSize(r.size)}</div></div></div>`).join("")}
+      ${v.color ? `<p class="muted" style="margin:10px 0 0">Color: CINEMATIC COLOR${v.colorInfo?.clips?.length ? " · " + v.colorInfo.clips.map((c) => `bruto ${c.n}: ${esc(c.camLabel)}, ${esc(c.stock)}`).join(" · ") : " (se aplica al preparar)"}.</p>` : ""}
       ${v.enhanceAudio ? `<p class="muted" style="margin:10px 0 0">Audio: ${v.audio.done ? "mejorado con Adobe Podcast" : "se va a mejorar con Adobe Podcast"}${v.audio.target === "cut" ? " (sobre el video ya cortado)" : ""}.</p>` : ""}
       ${st("upload").status === "done" ? `<div class="btnrow">${v.enhanceAudio ? "" : `<button class="btn btn-dark btn-sm" data-e-enhance>Mejorar audio con Adobe Podcast</button>`}<button class="btn btn-sm" data-e-run="prepare">Volver a preparar todo</button><button class="btn btn-sm" data-e-run="cut">Volver a cortar</button></div>` : ""}</div>`;
   }

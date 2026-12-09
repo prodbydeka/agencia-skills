@@ -78,6 +78,7 @@ def step_prepare(edir):
         raise SystemExit("No hay brutos en raw/. Sube al menos un video o audio.")
     (edir / "thumbs").mkdir(exist_ok=True)
     sources = []
+    color_clips = []
     for n, raw in enumerate(raws, 1):
         meta = info(raw)
         log(f"[{n}/{len(raws)}] {raw.name} · {meta['duration']:.1f}s · {meta['width']}x{meta['height']}")
@@ -86,9 +87,22 @@ def step_prepare(edir):
             long_side = 1920
             vf = (f"fps=30,scale='if(gt(iw,ih),min({long_side},iw),-2)':'if(gt(iw,ih),-2,min({long_side},ih))',"
                   "setsar=1,format=yuv420p")
+            if e.get("color"):
+                # CINEMATIC COLOR from the camera original (10-bit log), before anything is reduced to 8 bit
+                import cinecolor
+                (edir / "color").mkdir(exist_ok=True)
+                lut = edir / "color" / f"src-{n}.cube"
+                log(f"Color: analizando {raw.name}")
+                plan = cinecolor.plan_clip(raw, e.get("colorCam", "auto"), e.get("colorStock", "auto"), lut)
+                vf = cinecolor.vf_chain(lut, cinecolor.ff_info(raw), long_side, e.get("colorGrain", "35mm"))
+                color_clips.append({"n": n, "name": raw.name, **{k: plan[k] for k in ("cam", "camLabel", "stock", "pre")},
+                                    "why": plan["detected"]["why"]})
+                log(f"Color: {plan['camLabel']} · película {plan['stock']}")
             audio = ["-c:a", "aac", "-b:a", "192k", "-ar", "48000"] if meta["hasAudio"] else ["-an"]
-            run([FFMPEG, "-y", "-loglevel", "error", "-i", str(raw), "-vf", vf, "-c:v", "libx264", "-preset", "veryfast",
-                 "-crf", "18", *audio, "-movflags", "+faststart", str(dest)])
+            run([FFMPEG, "-y", "-loglevel", "error", "-i", str(raw), "-filter_complex" if e.get("color") else "-vf", vf,
+                 "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
+                 *(["-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709"] if e.get("color") else []),
+                 *audio, "-movflags", "+faststart", str(dest)])
             m2 = info(dest)
             sc.grab(dest, min(1.0, m2["duration"] / 2), edir / "thumbs" / f"src-{n}.jpg", width=360)
             kind = "video"
@@ -100,6 +114,8 @@ def step_prepare(edir):
         sources.append({"n": n, "name": raw.name, "kind": kind, "file": rel(dest),
                         "duration": m2["duration"], "width": m2["width"], "height": m2["height"]})
     save(edir / "sources.json", {"sources": sources})
+    if e.get("color"):
+        save(edir / "color.json", {"look": "CINEMATIC COLOR", "grain": e.get("colorGrain", "35mm"), "clips": color_clips})
     log(f"✓ {len(sources)} fuente(s) listas en {rel(out)}")
 
 
