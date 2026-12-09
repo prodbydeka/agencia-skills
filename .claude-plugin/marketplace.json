@@ -28,6 +28,11 @@
       "name": "yt-prem",
       "source": "./plugins/yt-prem",
       "description": "Estilo de edición YT PREM (estilo Daniel Dalen) para vlogs largos de YouTube en 16:9 (Remotion)."
+    },
+    {
+      "name": "apple-look-viral",
+      "source": "./plugins/apple-look-viral",
+      "description": "Estilo de edición APPLE LOOK VIRAL (look keynote de Apple) para anuncios de producto en reels verticales (Remotion)."
     }
   ]
 }
