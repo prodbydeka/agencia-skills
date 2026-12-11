@@ -577,9 +577,9 @@ def remotion_bin():
     return str(b)
 
 
-def render(comp, dest, extra):
+def render(comp, dest, extra, codec="h264"):
     env = {**os.environ, "PATH": f"{Path(NODE).parent}:{os.environ.get('PATH', '')}"}
-    cmd = [remotion_bin(), "render", comp, str(dest), "--codec=h264", "--log=info", *extra]
+    cmd = [remotion_bin(), "render", comp, str(dest), f"--codec={codec}", "--log=info", *extra]
     log("$ remotion render " + comp)
     p = subprocess.Popen(cmd, cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
     last = 0.0
@@ -627,10 +627,31 @@ def step_export(edir):
     exports.mkdir(exist_ok=True)
     title = re.sub(r"[/:\\]", "-", req["title"]).strip() or "Edicion"
     dest = exports / f"{title}.mp4"
-    tmp = exports / f".{title}.rendering.mp4"
-    render(b["compositionId"], tmp, ["--crf=18", "--concurrency=75%"])
-    tmp.replace(dest)
+    # render in the edit folder, never as a ".name" file in EXPORTS/: when EXPORTS/ syncs with iCloud
+    # (Desktop & Documents), iCloud marks dot files hidden and puts the flag back after the rename
+    tmp = edir / "export.rendering.mp4"
+    codec = "h265" if req.get("codec") == "h265" else "h264"
+    resolution = "4k" if req.get("resolution") == "4k" else "1080"
+    # the composition's short side (1080 for 1080x1920 or 1920x1080) is scaled to 1080 or 2160
+    short = min(int(b.get("width") or 1080), int(b.get("height") or 1920)) or 1080
+    scale = (2160 if resolution == "4k" else 1080) / short
+    extra = ["--crf=18" if codec == "h264" else "--crf=20", "--concurrency=75%"]
+    if abs(scale - 1) > 1e-6:
+        extra.append(f"--scale={scale:g}")
+    log(f"→ {'4K' if resolution == '4k' else '1080p'} · {'H.265' if codec == 'h265' else 'H.264'}")
+    render(b["compositionId"], tmp, extra, codec)
+    if codec == "h265":
+        # Remotion tags HEVC as hev1; QuickTime, iPhone and Instagram want hvc1 (remux only, no re-encode)
+        tagged = edir / "export.hvc1.mp4"
+        run([FFMPEG, "-y", "-loglevel", "error", "-i", str(tmp), "-map", "0", "-c", "copy", "-tag:v", "hvc1",
+             "-movflags", "+faststart", str(tagged)])
+        tagged.replace(tmp)
+    shutil.move(str(tmp), str(dest))  # works even if EXPORTS/ is on another disk
+    if sys.platform == "darwin":
+        # belt and braces: the final file must never carry the hidden flag (Finder would not show it)
+        subprocess.run(["chflags", "nohidden", str(dest)], check=False)
     save(edir / "export.json", {"version": int(b.get("version") or 1), "file": rel(dest), "title": title,
+                                "resolution": resolution, "codec": codec,
                                 "at": time.strftime("%Y-%m-%dT%H:%M:%S")})
     (edir / "export.request.json").unlink(missing_ok=True)
     log(f"✓ exportado: {rel(dest)}")

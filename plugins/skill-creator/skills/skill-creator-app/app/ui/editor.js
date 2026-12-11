@@ -48,10 +48,22 @@ const Editor = (() => {
       <div class="label side-label">Ediciones</div>
       <nav class="projects">${list.length ? list.map((e) => `
         <a class="proj ${e.id === id ? "active" : ""}" href="#/editor/${enc(e.id)}">
+          <button class="proj-del" type="button" title="Eliminar edición" aria-label="Eliminar ${esc(e.title)}" data-e-delete="${esc(e.id)}" data-title="${esc(e.title)}">×</button>
           <div class="proj-name">${esc(e.title)}</div>
           <div class="proj-sub">${esc(e.styleName)}${e.brand ? " · " + esc(e.brand) : ""} · ${e.current ? esc(STATUS_TXT[e.current.status] + ": " + e.current.label) : "Exportado"}</div>
           <div class="bar"><i style="width:${Math.round(e.progress * 100)}%"></i></div>
         </a>`).join("") : `<div class="proj-sub" style="padding:0 6px">Todavía no hay ediciones.</div>`}</nav>`;
+    $("#sideList").querySelectorAll("[data-e-delete]").forEach((b) => b.onclick = async (ev) => {
+      ev.preventDefault(); ev.stopPropagation();
+      const eid = b.dataset.eDelete;
+      if (!window.confirm(`¿Eliminar la edición "${b.dataset.title}"?\n\nSu carpeta, su código y sus archivos de trabajo van a la Papelera. Los videos exportados en EXPORTS se quedan.`)) return;
+      try {
+        await post(`/api/edits/${enc(eid)}/delete`);
+        toast("Edición enviada a la Papelera.");
+        if (eid === id) { E.edit = null; E.sig = ""; location.hash = "#/editor"; }
+        sidebar();
+      } catch (ex) { toast(ex.message); }
+    });
   }
 
   // ---------- new edit ----------
@@ -167,6 +179,11 @@ const Editor = (() => {
       $("#editForm").script.value = lines.join("\n");
       $("#editForm").dataset.scriptFrom = ev.target.value;
     };
+  }
+  // last export choice (resolution / codec), kept in this browser
+  function exportPref(k, val) {
+    let p = {}; try { p = JSON.parse(localStorage.getItem("exportPrefs") || "{}"); } catch {}
+    return p[k] === val ? "selected" : "";
   }
   function listFiles(progress = {}) {
     $("#fileList").innerHTML = E.files.map((f, i) => `<div class="filerow"><span>${esc(f.name)}</span><span class="muted">${fmtSize(f.size)}</span>
@@ -306,11 +323,17 @@ const Editor = (() => {
         ${progBox("export")}<p class="muted" style="margin:8px 0 0">${esc(HELP.export)}</p></div><div></div></div>`
         : `<div class="card action ai"><div><div class="label" style="color:#8A5A0E">Tu turno · Exportar</div>
         <h2>Aprobada la v${v.approved?.version}. ¿Con qué nombre va a EXPORTS?</h2>
-        <input id="exportTitle" value="${esc(v.title)}" style="margin-top:10px;width:100%"></div>
+        <input id="exportTitle" value="${esc(v.title)}" style="margin-top:10px;width:100%">
+        <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap">
+          <label class="muted" style="flex:1;min-width:140px">Resolución<select id="exportRes" style="width:100%;margin-top:4px">
+            <option value="1080" ${exportPref("resolution", "1080")}>1080p (Full HD)</option><option value="4k" ${exportPref("resolution", "4k")}>4K (2160p)</option></select></label>
+          <label class="muted" style="flex:1;min-width:140px">Códec<select id="exportCodec" style="width:100%;margin-top:4px">
+            <option value="h264" ${exportPref("codec", "h264")}>H.264 (compatible con todo)</option><option value="h265" ${exportPref("codec", "h265")}>H.265 / HEVC (archivo más liviano)</option></select></label>
+        </div></div>
         <button class="btn btn-grad btn-sm" data-e-export>Exportar</button></div>`);
     }
     if (!out.length && v.exported) out.push(`<div class="card action done-card"><div><div class="label" style="color:#145C3A">Exportado</div>
-      <h2>${esc(v.exported.title)}</h2><p class="muted" style="margin:6px 0 0"><code>${esc(v.exported.file)}</code> · v${v.exported.version}</p>
+      <h2>${esc(v.exported.title)}</h2><p class="muted" style="margin:6px 0 0"><code>${esc(v.exported.file)}</code> · v${v.exported.version}${v.exported.resolution ? ` · ${v.exported.resolution === "4k" ? "4K" : "1080p"} · ${v.exported.codec === "h265" ? "H.265" : "H.264"}` : ""}</p>
       <div class="btnrow"><button class="btn btn-sm" data-e-reveal>Mostrar en Finder</button>
       <a class="btn btn-sm" href="#/library?improve=${enc(v.style)}&from=${enc(v.id)}">Mejorar la skill con lo aprendido</a></div></div><div></div></div>`);
     return out.join("");
@@ -551,10 +574,12 @@ const Editor = (() => {
       else if ("eApprove" in D) { v = await post(`${base}/approve`); toast("Aprobada. Ponle nombre y exporta."); }
       else if ("eExport" in D) {
         const title = $("#exportTitle").value;
-        try { await post(`${base}/export`, { title }); }
+        const resolution = $("#exportRes").value, codec = $("#exportCodec").value;
+        localStorage.setItem("exportPrefs", JSON.stringify({ resolution, codec }));
+        try { await post(`${base}/export`, { title, resolution, codec }); }
         catch (ex) {
           if (!/Ya existe/.test(ex.message) || !window.confirm(`${ex.message}. ¿Reemplazarlo?`)) throw ex;
-          await post(`${base}/export`, { title, overwrite: true });
+          await post(`${base}/export`, { title, resolution, codec, overwrite: true });
         }
         toast("Exportando…");
       } else if ("eReveal" in D) await post(`${base}/reveal`);

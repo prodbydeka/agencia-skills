@@ -5,7 +5,7 @@
 // Claude steps run through the same auto-Claude runner as the skill pipeline, or by pasting the prompt.
 import fs from "node:fs";
 import path from "node:path";
-import { spawn, execFile } from "node:child_process";
+import { spawn, spawnSync, execFile } from "node:child_process";
 import crypto from "node:crypto";
 
 export function createEditor(ctx) {
@@ -282,6 +282,42 @@ export function createEditor(ctx) {
     if (readText(file) !== src) fs.writeFileSync(file, src);
   }
 
+  // ---------- delete an edit: its folder, its Remotion code and its working media go to the Trash ----------
+  // (exported videos in EXPORTS/ are kept)
+  // Move to the macOS Trash of the disk the folder is on (never copy across disks: edits usually live on an
+  // external drive and a copy to ~/.Trash would block the server and fill the internal disk).
+  function toTrash(src) {
+    if (!exists(src)) return;
+    if (process.platform !== "darwin") return fs.rmSync(src, { recursive: true, force: true });
+    if (exists("/usr/bin/trash") && spawnSync("/usr/bin/trash", [src]).status === 0 && !exists(src)) return;
+    const uid = process.getuid?.() ?? 501;
+    const dev = fs.statSync(src).dev;
+    const vol = src.startsWith("/Volumes/") ? src.split("/").slice(0, 3).join("/") : null;
+    const trashes = [vol && path.join(vol, ".Trashes", String(uid)), process.env.HOME && path.join(process.env.HOME, ".Trash")].filter(Boolean);
+    for (const trash of trashes) {
+      try {
+        fs.mkdirSync(trash, { recursive: true });
+        if (fs.statSync(trash).dev !== dev) continue; // other disk: a rename would turn into a copy
+        let dest = path.join(trash, path.basename(src));
+        for (let i = 2; exists(dest); i++) dest = path.join(trash, `${path.basename(src)} ${i}`);
+        fs.renameSync(src, dest);
+        return;
+      } catch { /* try the next one */ }
+    }
+    throw new Error(`No pude mandar ${path.basename(src)} a la Papelera.`);
+  }
+  function busy(id) {
+    if ([...jobs.keys()].some((k) => k.startsWith(`edit:${id}:`))) return true;
+    const d = edir(id);
+    return exists(d) && fs.readdirSync(d).some((n) => n.endsWith(".pid") && pidAlive(path.join(d, n)));
+  }
+  function deleteEdit(id) {
+    toTrash(path.join(ROOT, "src", "reels", `edit-${id}`));
+    toTrash(path.join(ROOT, "public", "edits", id));
+    toTrash(edir(id));
+    syncCompositions();
+  }
+
   // ---------- tick: auto steps, plan media, notifications ----------
   const last = new Map();
   let primed = false;
@@ -481,6 +517,12 @@ export function createEditor(ctx) {
       await fs.promises.copyFile(src, dest);
       return send(res, 200, { name: path.basename(dest), raws: rawList(id) });
     }
+    if (sub === "delete" && req.method === "POST") {
+      if (!id || !exists(f("edit.json"))) return send(res, 404, { error: "Esa edición no existe." });
+      if (busy(id)) return send(res, 409, { error: "La edición tiene un paso corriendo. Espera a que termine para eliminarla." });
+      try { deleteEdit(id); } catch (err) { return send(res, 500, { error: err.message }); }
+      return send(res, 200, { ok: true });
+    }
     if (sub === "raw-delete" && req.method === "POST") {
       if (exists(f("upload.done"))) return send(res, 409, { error: "La edición ya empezó." });
       const b = await readBody(req);
@@ -552,7 +594,9 @@ export function createEditor(ctx) {
       if (!title) return send(res, 400, { error: "Ponle un título al video final." });
       if (status(id, STEPS.find((s) => s.id === "review")) !== "done") return send(res, 400, { error: "Primero aprueba la vista previa." });
       if (exists(path.join(ROOT, "EXPORTS", `${title}.mp4`)) && !b.overwrite) return send(res, 409, { exists: true, error: `Ya existe EXPORTS/${title}.mp4` });
-      writeJSON(f("export.request.json"), { title, at: new Date().toISOString(), by: who });
+      const resolution = b.resolution === "4k" ? "4k" : "1080";
+      const codec = b.codec === "h265" ? "h265" : "h264";
+      writeJSON(f("export.request.json"), { title, resolution, codec, at: new Date().toISOString(), by: who });
       return send(res, 200, { started: runWorker(id, "export") });
     }
     if (sub === "reveal" && req.method === "POST") {
