@@ -552,7 +552,9 @@ export function createEditor(ctx) {
       if (!title) return send(res, 400, { error: "Ponle un título al video final." });
       if (status(id, STEPS.find((s) => s.id === "review")) !== "done") return send(res, 400, { error: "Primero aprueba la vista previa." });
       if (exists(path.join(ROOT, "EXPORTS", `${title}.mp4`)) && !b.overwrite) return send(res, 409, { exists: true, error: `Ya existe EXPORTS/${title}.mp4` });
-      writeJSON(f("export.request.json"), { title, at: new Date().toISOString(), by: who });
+      const resolution = b.resolution === "4k" ? "4k" : "1080";
+      const codec = b.codec === "h265" ? "h265" : "h264";
+      writeJSON(f("export.request.json"), { title, resolution, codec, at: new Date().toISOString(), by: who });
       return send(res, 200, { started: runWorker(id, "export") });
     }
     if (sub === "reveal" && req.method === "POST") {
