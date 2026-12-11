@@ -645,6 +645,9 @@ def step_export(edir):
              "-movflags", "+faststart", str(tagged)])
         tagged.replace(tmp)
     tmp.replace(dest)
+    if sys.platform == "darwin":
+        # temp files start with "." and macOS can leave the hidden flag on the final file: Finder would not show it
+        subprocess.run(["chflags", "nohidden", str(dest)], check=False)
     save(edir / "export.json", {"version": int(b.get("version") or 1), "file": rel(dest), "title": title,
                                 "resolution": resolution, "codec": codec,
                                 "at": time.strftime("%Y-%m-%dT%H:%M:%S")})
