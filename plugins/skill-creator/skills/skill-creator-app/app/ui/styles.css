@@ -62,6 +62,12 @@ a { color: inherit; }
   border: 1px solid transparent;
 }
 .proj:hover { background: #0E2130; }
+.proj { position: relative; }
+.proj-del { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px;
+  background: transparent; color: #8FA6B2; font-size: 18px; line-height: 24px; cursor: pointer; opacity: 0; }
+.proj:hover .proj-del, .proj-del:focus-visible { opacity: 1; }
+.proj-del:hover { background: #3A1720; color: #FF8A9A; }
+.proj .proj-name { padding-right: 22px; }
 .proj.active { background: #0E2130; border-color: #1C3A52; }
 .proj-name { font-weight: 700; font-size: 14px; letter-spacing: -.01em; }
 .proj-sub { font-size: 12px; color: #8FA6B2; margin-top: 2px; }

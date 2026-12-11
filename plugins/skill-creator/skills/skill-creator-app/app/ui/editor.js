@@ -48,10 +48,22 @@ const Editor = (() => {
       <div class="label side-label">Ediciones</div>
       <nav class="projects">${list.length ? list.map((e) => `
         <a class="proj ${e.id === id ? "active" : ""}" href="#/editor/${enc(e.id)}">
+          <button class="proj-del" type="button" title="Eliminar edición" aria-label="Eliminar ${esc(e.title)}" data-e-delete="${esc(e.id)}" data-title="${esc(e.title)}">×</button>
           <div class="proj-name">${esc(e.title)}</div>
           <div class="proj-sub">${esc(e.styleName)}${e.brand ? " · " + esc(e.brand) : ""} · ${e.current ? esc(STATUS_TXT[e.current.status] + ": " + e.current.label) : "Exportado"}</div>
           <div class="bar"><i style="width:${Math.round(e.progress * 100)}%"></i></div>
         </a>`).join("") : `<div class="proj-sub" style="padding:0 6px">Todavía no hay ediciones.</div>`}</nav>`;
+    $("#sideList").querySelectorAll("[data-e-delete]").forEach((b) => b.onclick = async (ev) => {
+      ev.preventDefault(); ev.stopPropagation();
+      const eid = b.dataset.eDelete;
+      if (!window.confirm(`¿Eliminar la edición "${b.dataset.title}"?\n\nSu carpeta, su código y sus archivos de trabajo van a la Papelera. Los videos exportados en EXPORTS se quedan.`)) return;
+      try {
+        await post(`/api/edits/${enc(eid)}/delete`);
+        toast("Edición enviada a la Papelera.");
+        if (eid === id) { E.edit = null; E.sig = ""; location.hash = "#/editor"; }
+        sidebar();
+      } catch (ex) { toast(ex.message); }
+    });
   }
 
   // ---------- new edit ----------

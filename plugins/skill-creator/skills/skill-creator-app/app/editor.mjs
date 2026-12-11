@@ -282,6 +282,31 @@ export function createEditor(ctx) {
     if (readText(file) !== src) fs.writeFileSync(file, src);
   }
 
+  // ---------- delete an edit: its folder, its Remotion code and its working media go to the Trash ----------
+  // (exported videos in EXPORTS/ are kept)
+  function toTrash(src) {
+    if (!exists(src)) return;
+    const home = process.env.HOME;
+    if (process.platform !== "darwin" || !home) return fs.rmSync(src, { recursive: true, force: true });
+    const trash = path.join(home, ".Trash");
+    fs.mkdirSync(trash, { recursive: true });
+    let dest = path.join(trash, path.basename(src));
+    for (let i = 2; exists(dest); i++) dest = path.join(trash, `${path.basename(src)} ${i}`);
+    try { fs.renameSync(src, dest); }
+    catch { fs.cpSync(src, dest, { recursive: true }); fs.rmSync(src, { recursive: true, force: true }); }
+  }
+  function busy(id) {
+    if ([...jobs.keys()].some((k) => k.startsWith(`edit:${id}:`))) return true;
+    const d = edir(id);
+    return exists(d) && fs.readdirSync(d).some((n) => n.endsWith(".pid") && pidAlive(path.join(d, n)));
+  }
+  function deleteEdit(id) {
+    toTrash(path.join(ROOT, "src", "reels", `edit-${id}`));
+    toTrash(path.join(ROOT, "public", "edits", id));
+    toTrash(edir(id));
+    syncCompositions();
+  }
+
   // ---------- tick: auto steps, plan media, notifications ----------
   const last = new Map();
   let primed = false;
@@ -480,6 +505,12 @@ export function createEditor(ctx) {
       const dest = safeName(f("raw"), path.basename(src));
       await fs.promises.copyFile(src, dest);
       return send(res, 200, { name: path.basename(dest), raws: rawList(id) });
+    }
+    if (sub === "delete" && req.method === "POST") {
+      if (!id || !exists(f("edit.json"))) return send(res, 404, { error: "Esa edición no existe." });
+      if (busy(id)) return send(res, 409, { error: "La edición tiene un paso corriendo. Espera a que termine para eliminarla." });
+      deleteEdit(id);
+      return send(res, 200, { ok: true });
     }
     if (sub === "raw-delete" && req.method === "POST") {
       if (exists(f("upload.done"))) return send(res, 409, { error: "La edición ya empezó." });
