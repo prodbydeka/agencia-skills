@@ -5,7 +5,7 @@
 // Claude steps run through the same auto-Claude runner as the skill pipeline, or by pasting the prompt.
 import fs from "node:fs";
 import path from "node:path";
-import { spawn, execFile } from "node:child_process";
+import { spawn, spawnSync, execFile } from "node:child_process";
 import crypto from "node:crypto";
 
 export function createEditor(ctx) {
@@ -284,16 +284,27 @@ export function createEditor(ctx) {
 
   // ---------- delete an edit: its folder, its Remotion code and its working media go to the Trash ----------
   // (exported videos in EXPORTS/ are kept)
+  // Move to the macOS Trash of the disk the folder is on (never copy across disks: edits usually live on an
+  // external drive and a copy to ~/.Trash would block the server and fill the internal disk).
   function toTrash(src) {
     if (!exists(src)) return;
-    const home = process.env.HOME;
-    if (process.platform !== "darwin" || !home) return fs.rmSync(src, { recursive: true, force: true });
-    const trash = path.join(home, ".Trash");
-    fs.mkdirSync(trash, { recursive: true });
-    let dest = path.join(trash, path.basename(src));
-    for (let i = 2; exists(dest); i++) dest = path.join(trash, `${path.basename(src)} ${i}`);
-    try { fs.renameSync(src, dest); }
-    catch { fs.cpSync(src, dest, { recursive: true }); fs.rmSync(src, { recursive: true, force: true }); }
+    if (process.platform !== "darwin") return fs.rmSync(src, { recursive: true, force: true });
+    if (exists("/usr/bin/trash") && spawnSync("/usr/bin/trash", [src]).status === 0 && !exists(src)) return;
+    const uid = process.getuid?.() ?? 501;
+    const dev = fs.statSync(src).dev;
+    const vol = src.startsWith("/Volumes/") ? src.split("/").slice(0, 3).join("/") : null;
+    const trashes = [vol && path.join(vol, ".Trashes", String(uid)), process.env.HOME && path.join(process.env.HOME, ".Trash")].filter(Boolean);
+    for (const trash of trashes) {
+      try {
+        fs.mkdirSync(trash, { recursive: true });
+        if (fs.statSync(trash).dev !== dev) continue; // other disk: a rename would turn into a copy
+        let dest = path.join(trash, path.basename(src));
+        for (let i = 2; exists(dest); i++) dest = path.join(trash, `${path.basename(src)} ${i}`);
+        fs.renameSync(src, dest);
+        return;
+      } catch { /* try the next one */ }
+    }
+    throw new Error(`No pude mandar ${path.basename(src)} a la Papelera.`);
   }
   function busy(id) {
     if ([...jobs.keys()].some((k) => k.startsWith(`edit:${id}:`))) return true;
@@ -509,7 +520,7 @@ export function createEditor(ctx) {
     if (sub === "delete" && req.method === "POST") {
       if (!id || !exists(f("edit.json"))) return send(res, 404, { error: "Esa edición no existe." });
       if (busy(id)) return send(res, 409, { error: "La edición tiene un paso corriendo. Espera a que termine para eliminarla." });
-      deleteEdit(id);
+      try { deleteEdit(id); } catch (err) { return send(res, 500, { error: err.message }); }
       return send(res, 200, { ok: true });
     }
     if (sub === "raw-delete" && req.method === "POST") {

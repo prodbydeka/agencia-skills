@@ -646,7 +646,7 @@ def step_export(edir):
         run([FFMPEG, "-y", "-loglevel", "error", "-i", str(tmp), "-map", "0", "-c", "copy", "-tag:v", "hvc1",
              "-movflags", "+faststart", str(tagged)])
         tagged.replace(tmp)
-    tmp.replace(dest)
+    shutil.move(str(tmp), str(dest))  # works even if EXPORTS/ is on another disk
     if sys.platform == "darwin":
         # belt and braces: the final file must never carry the hidden flag (Finder would not show it)
         subprocess.run(["chflags", "nohidden", str(dest)], check=False)
