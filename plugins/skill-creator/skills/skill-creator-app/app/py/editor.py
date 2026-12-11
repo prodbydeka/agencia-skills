@@ -627,7 +627,9 @@ def step_export(edir):
     exports.mkdir(exist_ok=True)
     title = re.sub(r"[/:\\]", "-", req["title"]).strip() or "Edicion"
     dest = exports / f"{title}.mp4"
-    tmp = exports / f".{title}.rendering.mp4"
+    # render in the edit folder, never as a ".name" file in EXPORTS/: when EXPORTS/ syncs with iCloud
+    # (Desktop & Documents), iCloud marks dot files hidden and puts the flag back after the rename
+    tmp = edir / "export.rendering.mp4"
     codec = "h265" if req.get("codec") == "h265" else "h264"
     resolution = "4k" if req.get("resolution") == "4k" else "1080"
     # the composition's short side (1080 for 1080x1920 or 1920x1080) is scaled to 1080 or 2160
@@ -640,13 +642,13 @@ def step_export(edir):
     render(b["compositionId"], tmp, extra, codec)
     if codec == "h265":
         # Remotion tags HEVC as hev1; QuickTime, iPhone and Instagram want hvc1 (remux only, no re-encode)
-        tagged = exports / f".{title}.hvc1.mp4"
+        tagged = edir / "export.hvc1.mp4"
         run([FFMPEG, "-y", "-loglevel", "error", "-i", str(tmp), "-map", "0", "-c", "copy", "-tag:v", "hvc1",
              "-movflags", "+faststart", str(tagged)])
         tagged.replace(tmp)
     tmp.replace(dest)
     if sys.platform == "darwin":
-        # temp files start with "." and macOS can leave the hidden flag on the final file: Finder would not show it
+        # belt and braces: the final file must never carry the hidden flag (Finder would not show it)
         subprocess.run(["chflags", "nohidden", str(dest)], check=False)
     save(edir / "export.json", {"version": int(b.get("version") or 1), "file": rel(dest), "title": title,
                                 "resolution": resolution, "codec": codec,
