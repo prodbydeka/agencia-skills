@@ -28,10 +28,22 @@
   },
   "site": "https://marleadscr.com/",
   "logo": {
+    "file": "ml-negro.png",
     "tile": "public/marleads-ig/marleads-logo.jpg (520 px, gradient tile)",
     "mark": "public/marleads-ig/ml-negro.png (520 px, black ML. mark on transparent)"
   },
   "contact": {
     "whatsapp": "+506 6148 3314"
+  },
+  "palette": {
+    "primary": "#244B78",
+    "secondary": "#95BAFA",
+    "light": "#F5FBFA",
+    "dark": "#071219",
+    "text": "#222222"
+  },
+  "typography": {
+    "display": "Manrope 800 (tracking about -4%)",
+    "body": "Manrope"
   }
 }
